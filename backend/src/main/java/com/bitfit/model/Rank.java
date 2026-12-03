@@ -28,26 +28,53 @@ public class Rank {
 
     /** Returns the rank a user holds with the given number of points. */
     public static Rank forPoints(int points) {
-        // TODO: work out the tier and division for this many points (Diamond has no max)
-        return null;
+        int normalizedPoints = Math.max(0, points);
+        if (normalizedPoints >= TIERS.length * DIVISIONS_PER_TIER * POINTS_PER_DIVISION) {
+            return new Rank("Diamond", 0, 2400, Integer.MAX_VALUE);
+        }
+
+        int tierIndex = normalizedPoints / (DIVISIONS_PER_TIER * POINTS_PER_DIVISION);
+        int divisionOffset = (normalizedPoints % (DIVISIONS_PER_TIER * POINTS_PER_DIVISION))
+                / POINTS_PER_DIVISION;
+        int division = DIVISIONS_PER_TIER - divisionOffset;
+        int minPoints = tierIndex * DIVISIONS_PER_TIER * POINTS_PER_DIVISION
+                + divisionOffset * POINTS_PER_DIVISION;
+
+        return new Rank(TIERS[tierIndex], division, minPoints, minPoints + POINTS_PER_DIVISION - 1);
     }
 
     /** Points still needed to reach the next division (0 once a user is in Diamond). */
     public int pointsToNextDivision(int currentPoints) {
-        // TODO
-        return 0;
+        if ("Diamond".equals(tier)) {
+            return 0;
+        }
+        return Math.max(0, maxPoints + 1 - Math.max(0, currentPoints));
     }
 
     /** True if this rank is higher than the other one. */
     public boolean outranks(Rank other) {
-        // TODO: compare minPoints
-        return false;
+        return other != null && minPoints > other.minPoints;
     }
 
     /** Readable name such as "Gold II" (not named getX so Firestore does not store it). */
     public String displayName() {
-        // TODO: tier + division as Roman numerals
-        return tier;
+        if ("Diamond".equals(tier)) {
+            return "Diamond";
+        }
+
+        String romanDivision;
+        switch (division) {
+            case 1:
+                romanDivision = "I";
+                break;
+            case 2:
+                romanDivision = "II";
+                break;
+            default:
+                romanDivision = "III";
+                break;
+        }
+        return tier + " " + romanDivision;
     }
 
     public String getTier() { return tier; }
