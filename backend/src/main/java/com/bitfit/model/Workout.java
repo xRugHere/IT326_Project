@@ -8,7 +8,7 @@ public class Workout {
 
     private String workoutId;
     private String name;
-    private List<Exercise> exercises = new ArrayList<>();
+    private List<weightedExercise> exercises = new ArrayList<>();
 
     public Workout() {
     }
@@ -18,7 +18,7 @@ public class Workout {
         this.name = name;
     }
 
-    public void addExercise(Exercise exercise) {
+    public void addExercise(weightedExercise exercise) {
         exercises.add(exercise);
     }
 
@@ -33,6 +33,6 @@ public class Workout {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
-    public List<Exercise> getExercises() { return exercises; }
-    public void setExercises(List<Exercise> exercises) { this.exercises = exercises; }
+    public List<weightedExercise> getExercises() { return exercises; }
+    public void setExercises(List<weightedExercise> exercises) { this.exercises = exercises; }
 }
