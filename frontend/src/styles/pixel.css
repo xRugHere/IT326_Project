@@ -368,6 +368,64 @@ img {
   padding-left: 16px;
 }
 
+/* goal box on the workouts tab + the goal picker */
+.goal-box {
+  border: 1px solid #999999;
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.goal-box-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.goal-box-info strong {
+  font-size: 18px;
+}
+
+.goal-picker {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.goal-picker h2,
+.goal-note {
+  margin: 0;
+}
+
+.goal-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.goal-option {
+  padding: 12px;
+  font-family: inherit;
+  text-align: left;
+  color: #000000;
+  background: #ffffff;
+  border: 1px solid #999999;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.goal-option--picked {
+  border-width: 3px;
+  background: #dddddd;
+}
+
 /* friends tab */
 .friends-tab {
   flex: 1;
