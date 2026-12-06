@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import NavBar, { navTabs } from '../components/NavBar'
 import PixelPanel from '../components/pixel/PixelPanel'
+import FriendsTab from '../components/friends/FriendsTab'
+import ProfileTab from '../components/profile/ProfileTab'
 import WorkoutsTab from '../components/workouts/WorkoutsTab'
 
 function MainPage() {
@@ -16,6 +18,10 @@ function MainPage() {
         <PixelPanel className="main-panel">
           {activeTab.id === 'workouts' ? (
             <WorkoutsTab />
+          ) : activeTab.id === 'friends' ? (
+            <FriendsTab />
+          ) : activeTab.id === 'profile' ? (
+            <ProfileTab />
           ) : (
             <div className="content-placeholder">
               <p>MAIN PAGE CONTENT</p>
