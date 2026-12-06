@@ -34,11 +34,11 @@ function MainPage() {
             <div className="content-placeholder">
               <img src={profile.profilePicture ?? examplePicture} alt={`${profile.username}'s profile picture`} />
               <img src={profile.profilePicture ?? examplePicture2} alt={`${profile.username}'s profile picture`} />
-            </div>
             <div>
               <p className = "px-panel" >
                 { profile.score }
               </p>
+            </div>
             </div>
           )}
         </PixelPanel>
