@@ -36,7 +36,7 @@ function MainPage() {
               <img src={profile.profilePicture ?? examplePicture2} alt={`${profile.username}'s profile picture`} />
             <div>
               <p className = "px-panel" >
-                { profile.score }
+                { profile.totalPoints }
               </p>
             </div>
             </div>
