@@ -10,6 +10,7 @@ export type UiAssetName =
   | 'navHome'
   | 'navWorkouts'
   | 'navChallenges'
+  | 'navFriends'
   | 'navProfile'
 
 export type UiAsset = {
