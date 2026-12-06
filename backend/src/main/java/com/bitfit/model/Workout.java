@@ -11,7 +11,7 @@ public class Workout {
     private String workoutId;
     private String name;
     //pointer list so it can point to both types of abstracts
-    private List<exercise> exercises = new ArrayList<>();
+    private List<abstractExercise> exercises = new ArrayList<>();
 
     public Workout() {
     }
@@ -39,6 +39,6 @@ public class Workout {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
-    public List<weightedExercise> getExercises() { return exercises; }
-    public void setExercises(List<weightedExercise> exercises) { this.exercises = exercises; }
+    public List<abstractExercise> getExercises() { return exercises; }
+    public void setExercises(List<abstractExercise> exercises) { this.exercises = exercises; }
 }
