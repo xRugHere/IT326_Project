@@ -16,37 +16,52 @@ public class AccountProfile {
     public AccountProfile() {
     }
 
+    /** Adds a pending request, unless the sender is already a friend or already has one pending. */
     public void receiveFriendRequest(String fromAccountId) {
-        // TODO: add to pendingRequestIds unless already a friend or already pending
+        if (fromAccountId != null && !hasFriend(fromAccountId) && !hasPendingRequestFrom(fromAccountId)) {
+            pendingRequestIds.add(fromAccountId);
+        }
     }
 
+    /** Moves the sender from pending requests to friends. Does nothing if there is no such request. */
     public void acceptFriendRequest(String fromAccountId) {
-        // TODO: move from pendingRequestIds to friendIds
+        if (pendingRequestIds.remove(fromAccountId)) {
+            addFriend(fromAccountId);
+        }
     }
 
     public void denyFriendRequest(String fromAccountId) {
-        // TODO: remove from pendingRequestIds
+        pendingRequestIds.remove(fromAccountId);
+    }
+
+    /** True if this account has a pending request from the given account. */
+    public boolean hasPendingRequestFrom(String accountId) {
+        return pendingRequestIds.contains(accountId);
     }
 
     public void addFriend(String accountId) {
-        // TODO
+        if (accountId != null && !friendIds.contains(accountId)) {
+            friendIds.add(accountId);
+        }
+        pendingRequestIds.remove(accountId);
     }
 
     public void removeFriend(String accountId) {
-        // TODO
+        friendIds.remove(accountId);
     }
 
     public boolean hasFriend(String accountId) {
-        // TODO
-        return false;
+        return friendIds.contains(accountId);
     }
 
     public void addChallenge(String challengeId) {
-        // TODO
+        if (challengeId != null && !challengeIds.contains(challengeId)) {
+            challengeIds.add(challengeId);
+        }
     }
 
     public void removeChallenge(String challengeId) {
-        // TODO
+        challengeIds.remove(challengeId);
     }
 
     public List<String> getFriendIds() { return friendIds; }
