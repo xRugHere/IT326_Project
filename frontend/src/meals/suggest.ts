@@ -1,9 +1,8 @@
 import { nutritionOf, perServing, asTag } from './types'
 import type { MealType, Nutrition, Recipe } from './types'
 
-// local copy of what the backend's MealService does (minus the llm), so the suggestions screen
-// works before the backend runs. the shapes match POST /api/meals/suggestions exactly
-// TODO: delete this once useMealSuggestions calls the backend
+// the shapes POST /api/meals/suggestions uses, plus a local copy of what the backend's MealService
+// does (minus the llm) for when there's no backend (no VITE_API_URL)
 
 // what the backend's RecipeView sends: the recipe plus its macros added up
 export type RecipeView = { recipe: Recipe; perServing: Nutrition; total: Nutrition }

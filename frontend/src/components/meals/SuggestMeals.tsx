@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { hasBackend, problemsFrom } from '../../api'
 import PixelButton from '../pixel/PixelButton'
 import Macros from './Macros'
 import { SUGGEST_LIMITS, checkRequest } from '../../meals/suggest'
@@ -58,8 +59,8 @@ function SuggestMeals({ recipes, state, onChange, onBack, onView, onCopy }: Sugg
     setLoading(true)
     try {
       onChange({ form, result: await suggest(request) })
-    } catch {
-      setProblems(["Couldn't get suggestions right now, try again in a bit"])
+    } catch (failed) {
+      setProblems(problemsFrom(failed))
     } finally {
       setLoading(false)
     }
@@ -152,7 +153,11 @@ function SuggestMeals({ recipes, state, onChange, onBack, onView, onCopy }: Sugg
         <section className="suggest-results">
           <h2>{result.pickedByAi ? 'PICKED FOR YOU' : 'TOP MATCHES'}</h2>
           {!result.pickedByAi && (
-            <p className="recipe-muted">AI picks turn on once the backend is running. For now these are your best matches.</p>
+            <p className="recipe-muted">
+              {hasBackend
+                ? "AI picks aren't available right now, so these are your best matches."
+                : 'AI picks turn on once the backend is running. For now these are your best matches.'}
+            </p>
           )}
 
           {result.suggestions.length === 0 ? (

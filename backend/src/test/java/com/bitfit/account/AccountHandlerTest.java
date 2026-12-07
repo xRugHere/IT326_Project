@@ -9,12 +9,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.bitfit.auth.DevTokenVerifier;
-import com.bitfit.exception.BadRequestException;
-import com.bitfit.exception.ForbiddenException;
-import com.bitfit.exception.NotFoundException;
-import com.bitfit.exception.UnauthorizedException;
 
 class AccountHandlerTest {
 
@@ -50,15 +49,15 @@ class AccountHandlerTest {
 
     @Test
     void requestsWithoutALoginAreRejected() {
-        assertThrows(UnauthorizedException.class, () -> handler.createAccount(null, validRequest("Marcos")));
-        assertThrows(UnauthorizedException.class, () -> handler.getMyAccount("Basic abc"));
-        assertThrows(UnauthorizedException.class, () -> handler.getMyAccount("Bearer "));
-        assertThrows(UnauthorizedException.class, () -> handler.getMyAccount("Bearer not-a-real-token"));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> handler.createAccount(null, validRequest("Marcos")));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> handler.getMyAccount("Basic abc"));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> handler.getMyAccount("Bearer "));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> handler.getMyAccount("Bearer not-a-real-token"));
     }
 
     @Test
     void createReportsEveryProblemAtOnce() {
-        BadRequestException e = assertThrows(BadRequestException.class, () -> handler.createAccount(MARCOS, new CreateAccountRequest("no spaces", 5, null, 5000.0)));
+        ResponseStatusException e = assertStatus(HttpStatus.BAD_REQUEST, () -> handler.createAccount(MARCOS, new CreateAccountRequest("no spaces", 5, null, 5000.0)));
         String message = e.getReason();
         assertTrue(message.contains("Username"), message);
         assertTrue(message.contains("Age"), message);
@@ -68,15 +67,15 @@ class AccountHandlerTest {
 
     @Test
     void missingBodyIsRejected() {
-        assertThrows(BadRequestException.class, () -> handler.createAccount(MARCOS, null));
-        assertThrows(BadRequestException.class, () -> handler.updateAccount(MARCOS, "any-id", null));
+        assertStatus(HttpStatus.BAD_REQUEST, () -> handler.createAccount(MARCOS, null));
+        assertStatus(HttpStatus.BAD_REQUEST, () -> handler.updateAccount(MARCOS, "any-id", null));
     }
 
     @Test
     void findNeedsAFullTag() {
         handler.createAccount(MARCOS, validRequest("Marcos"));
         for (String bad : Arrays.asList(null, "", "Marcos", "Marcos#1", "Marcos#00001", "Marcos#abcd", "#0001", "Marcos#0000")) {
-            assertThrows(BadRequestException.class, () -> handler.findAccount(BOB, bad));
+            assertStatus(HttpStatus.BAD_REQUEST, () -> handler.findAccount(BOB, bad));
         }
     }
 
@@ -86,7 +85,7 @@ class AccountHandlerTest {
         AccountResponse found = handler.findAccount(BOB, " marcos#" + marcos.friendCode() + " ");
         assertEquals(marcos.accountId(), found.accountId());
         assertEquals(null, found.email());   // other users can't see Marcos's email
-        assertThrows(NotFoundException.class, () -> handler.findAccount(BOB, "Marcos#" + otherCode(marcos.friendCode())));
+        assertStatus(HttpStatus.NOT_FOUND, () -> handler.findAccount(BOB, "Marcos#" + otherCode(marcos.friendCode())));
     }
 
     private static String otherCode(String code) {
@@ -112,18 +111,25 @@ class AccountHandlerTest {
         AccountResponse marcos = handler.createAccount(MARCOS, validRequest("Marcos"));
         handler.createAccount(BOB, validRequest("BOB"));
 
-        assertThrows(ForbiddenException.class, () -> handler.updateAccount(BOB, marcos.accountId(), updateUsername("Stolen")));
-        assertThrows(ForbiddenException.class, () -> handler.deleteAccount(BOB, marcos.accountId()));
+        assertStatus(HttpStatus.FORBIDDEN, () -> handler.updateAccount(BOB, marcos.accountId(), updateUsername("Stolen")));
+        assertStatus(HttpStatus.FORBIDDEN, () -> handler.deleteAccount(BOB, marcos.accountId()));
         assertEquals("Marcos", handler.getAccount(BOB, marcos.accountId()).username());
     }
 
     @Test
     void updateRejectsBadUsername() {
         AccountResponse marcos = handler.createAccount(MARCOS, validRequest("Marcos"));
-        assertThrows(BadRequestException.class, () -> handler.updateAccount(MARCOS, marcos.accountId(), updateUsername("ab")));
-        assertThrows(BadRequestException.class,
+        assertStatus(HttpStatus.BAD_REQUEST, () -> handler.updateAccount(MARCOS, marcos.accountId(), updateUsername("ab")));
+        assertStatus(HttpStatus.BAD_REQUEST,
                 () -> handler.updateAccount(MARCOS, marcos.accountId(), updateUsername("way_too_long_username_here")));
-        assertThrows(BadRequestException.class, () -> handler.updateAccount(MARCOS, marcos.accountId(), updateUsername("bad name")));
+        assertStatus(HttpStatus.BAD_REQUEST, () -> handler.updateAccount(MARCOS, marcos.accountId(), updateUsername("bad name")));
         assertEquals("Marcos_2", handler.updateAccount(MARCOS, marcos.accountId(), updateUsername("Marcos_2")).username());
+    }
+
+    /** Runs the code and checks that it fails with this HTTP status (e.g. NOT_FOUND = 404). */
+    private static ResponseStatusException assertStatus(HttpStatus expected, Executable code) {
+        ResponseStatusException e = assertThrows(ResponseStatusException.class, code);
+        assertEquals(expected, e.getStatusCode());
+        return e;
     }
 }

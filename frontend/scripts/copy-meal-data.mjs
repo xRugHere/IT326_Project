@@ -12,9 +12,9 @@ const foods = JSON.parse(readFileSync(join(resources, 'foods.json'), 'utf8'))
 const recipes = JSON.parse(readFileSync(join(resources, 'recipes.json'), 'utf8'))
 
 const lines = [
-  "// copy of backend/src/main/resources/foods.json and recipes.json so the meals tab works before the",
-  "// backend runs. don't edit by hand, change the json files and run: npm run copy-meal-data",
-  '// TODO: delete this once useRecipes calls GET /api/foods and GET /api/recipes',
+  "// copy of backend/src/main/resources/foods.json and recipes.json for food search and the",
+  "// built-in recipes. don't edit by hand, change the json files and run: npm run copy-meal-data",
+  "// food search uses this even with a backend, the built-in recipes here show until the backend's copy loads",
   '',
   "import type { Food, RecipeSource } from './types'",
   '',

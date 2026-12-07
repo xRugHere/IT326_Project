@@ -11,7 +11,7 @@ type RecipeBuilderProps = {
   title: string
   initial: RecipeDraft
   saveLabel: string
-  onSave: (recipe: RecipeFields) => string | undefined // returns an error message if it couldn't save
+  onSave: (recipe: RecipeFields) => Promise<string | undefined> // resolves to an error message if it couldn't save
   onCancel: () => void
 }
 
@@ -19,6 +19,7 @@ function RecipeBuilder({ title, initial, saveLabel, onSave, onCancel }: RecipeBu
   const [draft, setDraft] = useState<RecipeDraft>(initial)
   const [search, setSearch] = useState('')
   const [problems, setProblems] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
 
   const results = searchFoods(search)
 
@@ -40,13 +41,16 @@ function RecipeBuilder({ title, initial, saveLabel, onSave, onCancel }: RecipeBu
     update({ tags: draft.tags.includes(tag) ? draft.tags.filter((t) => t !== tag) : [...draft.tags, tag] })
   }
 
-  function handleSave() {
+  async function handleSave() {
     const result = validateDraft(draft, findFood)
     if (!result.recipe) {
       setProblems(result.problems)
       return
     }
-    const error = onSave(result.recipe)
+    if (saving) return
+    setSaving(true)
+    const error = await onSave(result.recipe)
+    setSaving(false)
     setProblems(error ? [error] : [])
   }
 
@@ -263,7 +267,7 @@ function RecipeBuilder({ title, initial, saveLabel, onSave, onCancel }: RecipeBu
       )}
 
       <div className="workout-actions">
-        <PixelButton label={saveLabel} variant="primary" onClick={handleSave} />
+        <PixelButton label={saving ? 'SAVING...' : saveLabel} variant="primary" onClick={handleSave} />
         <PixelButton label="CANCEL" onClick={onCancel} />
       </div>
     </div>

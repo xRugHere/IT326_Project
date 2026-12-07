@@ -1,0 +1,5 @@
+# what `gcloud run deploy --source backend` skips uploading. google builds the jar itself,
+# so old compiled files in target/ shouldn't ride along
+.gcloudignore
+target/
+*.log

@@ -1,11 +1,24 @@
 package com.bitfit.model;
 
+import java.util.List;
+
 import com.bitfit.abstractModels.*;
 public class weightedExercise extends abstractExercise<ExerciseSet>{
+
+    // empty one for json and firestore, they fill in the fields after
+    public weightedExercise() { }
 
     public weightedExercise(String name){
         setName(name);
     }
+
+    // same as the parent's, just spelled out as ExerciseSet. firestore can't tell what the
+    // generic List<T> holds and loads the sets back as plain maps without these
+    @Override
+    public List<ExerciseSet> getSets(){ return super.getSets(); }
+
+    @Override
+    public void setSets(List<ExerciseSet> sets){ super.setSets(sets); }
     /*
     * adds a set to the list of sets
     *@params  ExerciseSet unit contains reps and weight
