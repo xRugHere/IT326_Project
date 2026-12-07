@@ -43,13 +43,10 @@ public class AccountProfile {
 
     // ignores if already a friend and removes the request if it exists
     public void addFriend(String accountId) {
-        if (accountId == null) {
-            return;
-        }
-        pendingRequestIds.remove(accountId);
-        if (!friendIds.contains(accountId)) {
+        if (accountId != null && !friendIds.contains(accountId)) {
             friendIds.add(accountId);
         }
+        pendingRequestIds.remove(accountId);
     }
 
     public void removeFriend(String accountId) {

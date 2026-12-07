@@ -19,42 +19,49 @@ public class InMemoryAccountRepository implements AccountRepository {
 
     @Override
     public Account save(Account account) {
-        // TODO
+        accounts.put(account.getAccountId(), account);
         return account;
     }
 
     @Override
     public Optional<Account> findById(String accountId) {
-        // TODO
-        return Optional.empty();
+        return accountId == null ? Optional.empty() : Optional.ofNullable(accounts.get(accountId));
     }
 
     @Override
-    public Optional<Account> findByUsername(String username) {
-        // TODO: case-insensitive (compare against usernameLower)
-        return Optional.empty();
+    public List<Account> findAllByUsername(String username) {
+        if (username == null) {
+            return List.of();
+        }
+        String lower = username.toLowerCase();
+        return accounts.values().stream().filter(a -> lower.equals(a.getUsernameLower())).toList();
+    }
+
+    @Override
+    public Optional<Account> findByTag(String username, String friendCode) {
+        if (friendCode == null) {
+            return Optional.empty();
+        }
+        return findAllByUsername(username).stream().filter(a -> friendCode.equals(a.getFriendCode())).findFirst();
     }
 
     @Override
     public Optional<Account> findByFirebaseUid(String firebaseUid) {
-        // TODO
-        return Optional.empty();
-    }
-
-    @Override
-    public Optional<Account> findByFriendCode(String friendCode) {
-        // TODO
-        return Optional.empty();
+        if (firebaseUid == null) {
+            return Optional.empty();
+        }
+        return accounts.values().stream().filter(a -> firebaseUid.equals(a.getFirebaseUid())).findFirst();
     }
 
     @Override
     public List<Account> findByPendingRequestFrom(String accountId) {
-        // TODO
-        return List.of();
+        return accounts.values().stream()
+                .filter(a -> a.getProfile().getPendingRequestIds().contains(accountId))
+                .toList();
     }
 
     @Override
     public void deleteById(String accountId) {
-        // TODO
+        accounts.remove(accountId);
     }
 }

@@ -23,8 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
  *   POST   /api/accounts                      create the signed-in user's account   201
  *   GET    /api/accounts/me                   the signed-in user's account          200 / 404
  *   GET    /api/accounts/{id}                 get an account                        200 / 404
- *   GET    /api/accounts?username=...         find by username                      200 / 404
- *   GET    /api/accounts?friendCode=...       find by friend code                   200 / 404
+ *   GET    /api/accounts?tag=Marcos%230001    find by friend tag (Marcos#0001)      200 / 400 / 404
+ *                                             ("#" must be sent as %23: use encodeURIComponent)
  *   PATCH  /api/accounts/{id}                 edit account preferences (own only)   200 / 403 / 404
  *   DELETE /api/accounts/{id}                 delete the account (own only)         204 / 403 / 404
  */
@@ -60,9 +60,8 @@ public class AccountController {
     @GetMapping
     public ResponseEntity<AccountResponse> findAccount(
             @RequestHeader(name = AUTH, required = false) String auth,
-            @RequestParam(name = "username", required = false) String username,
-            @RequestParam(name = "friendCode", required = false) String friendCode) {
-        return ResponseEntity.ok(handler.findAccount(auth, username, friendCode));
+            @RequestParam(name = "tag", required = false) String tag) {
+        return ResponseEntity.ok(handler.findAccount(auth, tag));
     }
 
     @PatchMapping("/{accountId}")

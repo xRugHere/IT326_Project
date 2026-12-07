@@ -2,11 +2,11 @@ package com.bitfit.model;
 
 /**
  * A rank tier such as "Gold II", decided by a user's total points.
- * Tiers: Bronze, Silver, Gold, Platinum (divisions III, II, I of 200 points each), then Diamond.
+ * Tiers: Bronze, Silver, Gold, Platinum, Diamond (divisions III, II, I of 200 points each), then Demon.
  */
 public class Rank {
 
-    public static final String[] TIERS = {"Bronze", "Silver", "Gold", "Platinum", "Diamond"};
+    public static final String[] TIERS = {"Bronze", "Silver", "Gold", "Platinum", "Diamond", "Demon"};
     public static final int DIVISIONS_PER_TIER = 3;
     public static final int POINTS_PER_DIVISION = 200;
 
@@ -26,55 +26,47 @@ public class Rank {
         this.maxPoints = maxPoints;
     }
 
-    /** Returns the rank a user holds with the given number of points. */
+    private static final String[] ROMAN = {"", "I", "II", "III"};
+
+    /**
+     * Returns the rank a user holds with the given number of points.
+     * Bronze III is 0-199, Bronze II 200-399, Bronze I 400-599, Silver III 600-799, ...,
+     * Platinum I 2200-2399, Diamond III 2400-2599, ..., Diamond I 2800-2999, and Demon is 3000 and up.
+     * Negative points count as 0.
+     */
     public static Rank forPoints(int points) {
-        int normalizedPoints = Math.max(0, points);
-        if (normalizedPoints >= TIERS.length * DIVISIONS_PER_TIER * POINTS_PER_DIVISION) {
-            return new Rank("Diamond", 0, 2400, Integer.MAX_VALUE);
+        //ensure non-negative
+        int p = Math.max(0, points);
+        int step = p / POINTS_PER_DIVISION;                        
+        int rankedTiers = TIERS.length - 1;                        // every tier except Demon has divisions
+        if (step >= rankedTiers * DIVISIONS_PER_TIER) { // Demon rank
+            return new Rank(TIERS[TIERS.length - 1], 0, rankedTiers * DIVISIONS_PER_TIER * POINTS_PER_DIVISION, Integer.MAX_VALUE);
         }
-
-        int tierIndex = normalizedPoints / (DIVISIONS_PER_TIER * POINTS_PER_DIVISION);
-        int divisionOffset = (normalizedPoints % (DIVISIONS_PER_TIER * POINTS_PER_DIVISION))
-                / POINTS_PER_DIVISION;
-        int division = DIVISIONS_PER_TIER - divisionOffset;
-        int minPoints = tierIndex * DIVISIONS_PER_TIER * POINTS_PER_DIVISION
-                + divisionOffset * POINTS_PER_DIVISION;
-
-        return new Rank(TIERS[tierIndex], division, minPoints, minPoints + POINTS_PER_DIVISION - 1);
+        String tier = TIERS[step / DIVISIONS_PER_TIER];
+        int division = DIVISIONS_PER_TIER - step % DIVISIONS_PER_TIER;   // III, then II, then I
+        int min = step * POINTS_PER_DIVISION;
+        return new Rank(tier, division, min, min + POINTS_PER_DIVISION - 1);
     }
 
-    /** Points still needed to reach the next division (0 once a user is in Diamond). */
+    /** Points still needed to reach the next division (0 once a user is in Demon). */
     public int pointsToNextDivision(int currentPoints) {
-        if ("Diamond".equals(tier)) {
+        if (division == 0) {
             return 0;
         }
-        return Math.max(0, maxPoints + 1 - Math.max(0, currentPoints));
+        return Math.max(0, maxPoints + 1 - currentPoints);
     }
 
     /** True if this rank is higher than the other one. */
     public boolean outranks(Rank other) {
-        return other != null && minPoints > other.minPoints;
+        return other == null || minPoints > other.minPoints;
     }
 
-    /** Readable name such as "Gold II" (not named getX so Firestore does not store it). */
+    // Readable name such as "Gold II"
     public String displayName() {
-        if ("Diamond".equals(tier)) {
-            return "Diamond";
+        if (division < 1 || division >= ROMAN.length) {
+            return tier;    // Demon
         }
-
-        String romanDivision;
-        switch (division) {
-            case 1:
-                romanDivision = "I";
-                break;
-            case 2:
-                romanDivision = "II";
-                break;
-            default:
-                romanDivision = "III";
-                break;
-        }
-        return tier + " " + romanDivision;
+        return tier + " " + ROMAN[division];
     }
 
     public String getTier() { return tier; }

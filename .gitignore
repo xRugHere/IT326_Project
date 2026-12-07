@@ -1,3 +1,11 @@
 node_modules/
 dist/
 .env
+.DS_Store
+
+# Java build output
+target/
+
+# Firebase service-account keys: never commit
+serviceAccountKey*.json
+*-firebase-adminsdk-*.json

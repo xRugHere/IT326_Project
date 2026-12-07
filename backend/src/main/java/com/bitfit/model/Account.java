@@ -15,10 +15,10 @@ public class Account {
 
     private String accountId;
     private String firebaseUid;       // the user's ID in Firebase Authentication (links the login to this account)
-    private String username;
+    private String username;          // does not have to be unique; username + friendCode is
     private String usernameLower;     // lowercase copy so usernames can be looked up case-insensitively
     private String email;
-    private String friendCode;        // unique 8-character code other users enter to send a friend request
+    private String friendCode;        // 4-digit number "0001"-"9999"; friends add you by your tag, e.g. Marcos#0001
     private String profilePicture;    // image URL
     private String bio;
     private Integer age;
@@ -57,6 +57,11 @@ public class Account {
 
     public String getFriendCode() { return friendCode; }
     public void setFriendCode(String friendCode) { this.friendCode = friendCode; }
+
+    /** The name friends type to find this account, e.g. "Marcos#0001" (not named getX so Firestore does not store it). */
+    public String tag() {
+        return username + "#" + friendCode;
+    }
 
     public String getProfilePicture() { return profilePicture; }
     public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
