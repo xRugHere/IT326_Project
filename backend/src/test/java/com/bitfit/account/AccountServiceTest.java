@@ -13,10 +13,10 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.bitfit.exception.ConflictException;
-import com.bitfit.exception.ForbiddenException;
-import com.bitfit.exception.NotFoundException;
 import com.bitfit.model.Account;
 
 class AccountServiceTest {
@@ -57,7 +57,7 @@ class AccountServiceTest {
     @Test
     void sameLoginCannotCreateTwoAccounts() {
         service.createAccount(newAccount("uid-1", "Marcos"));
-        assertThrows(ConflictException.class, () -> service.createAccount(newAccount("uid-1", "MarcosAgain")));
+        assertStatus(HttpStatus.CONFLICT, () -> service.createAccount(newAccount("uid-1", "MarcosAgain")));
     }
 
     @Test
@@ -76,7 +76,7 @@ class AccountServiceTest {
             taken.setFriendCode(String.format("%04d", n));
             repository.save(taken);
         }
-        assertThrows(ConflictException.class, () -> service.createAccount(newAccount("uid-new", "Sam")));
+        assertStatus(HttpStatus.CONFLICT, () -> service.createAccount(newAccount("uid-new", "Sam")));
         assertTrue(service.createAccount(newAccount("uid-other", "Sammy")).getFriendCode().matches("\\d{4}"));
     }
 
@@ -85,8 +85,8 @@ class AccountServiceTest {
         Account marcos = service.createAccount(newAccount("uid-marcos", "Marcos"));
         AccountUpdate update = new AccountUpdate(null, null, "hacked", null, null, null, null, null, null, null);
 
-        assertThrows(ForbiddenException.class, () -> service.updateAccount("uid-bob", marcos.getAccountId(), update));
-        assertThrows(ForbiddenException.class, () -> service.deleteAccount("uid-bob", marcos.getAccountId()));
+        assertStatus(HttpStatus.FORBIDDEN, () -> service.updateAccount("uid-bob", marcos.getAccountId(), update));
+        assertStatus(HttpStatus.FORBIDDEN, () -> service.deleteAccount("uid-bob", marcos.getAccountId()));
         assertTrue(repository.findById(marcos.getAccountId()).isPresent());
         assertNotEquals("hacked", repository.findById(marcos.getAccountId()).get().getBio());
     }
@@ -95,7 +95,7 @@ class AccountServiceTest {
     void findsAccountByLogin() {
         Account created = service.createAccount(newAccount("uid-1", "Marcos"));
         assertEquals(created.getAccountId(), service.getAccountByFirebaseUid("uid-1").getAccountId());
-        assertThrows(NotFoundException.class, () -> service.getAccountByFirebaseUid("uid-nobody"));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.getAccountByFirebaseUid("uid-nobody"));
     }
 
     @Test
@@ -106,8 +106,8 @@ class AccountServiceTest {
 
     @Test
     void missingAccountThrowsNotFound() {
-        assertThrows(NotFoundException.class, () -> service.getAccount("no-such-id"));
-        assertThrows(NotFoundException.class, () -> service.getAccountByTag("nobody", "0001"));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.getAccount("no-such-id"));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.getAccountByTag("nobody", "0001"));
     }
 
     @Test
@@ -169,7 +169,7 @@ class AccountServiceTest {
 
         assertFalse(repository.findById(marcos.getAccountId()).isPresent());
         assertFalse(repository.findById(bob.getAccountId()).get().getProfile().hasFriend(marcos.getAccountId()));
-        assertFalse(repository.findById(billy.getAccountId()).get().getProfile().hasPendingRequestFrom(marcos.getAccountId()));
+        assertFalse(repository.findById(billy.getAccountId()).get().getProfile().hasRequestFrom(marcos.getAccountId()));
     }
 
     private Account newAccount(String firebaseUid, String username) {
@@ -181,5 +181,12 @@ class AccountServiceTest {
         account.setHeightInches(70.0);
         account.setWeightLbs(170.0);
         return account;
+    }
+
+    /** Runs the code and checks that it fails with this HTTP status (e.g. NOT_FOUND = 404). */
+    private static ResponseStatusException assertStatus(HttpStatus expected, Executable code) {
+        ResponseStatusException e = assertThrows(ResponseStatusException.class, code);
+        assertEquals(expected, e.getStatusCode());
+        return e;
     }
 }

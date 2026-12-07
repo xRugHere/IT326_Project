@@ -9,11 +9,10 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.bitfit.exception.ConflictException;
-import com.bitfit.exception.ForbiddenException;
-import com.bitfit.exception.NotFoundException;
 import com.bitfit.model.Account;
 import com.bitfit.model.AccountProfile;
 import com.bitfit.model.Progress;
@@ -46,7 +45,7 @@ public class AccountService {
     /** SRS 3.1.1 Create User Account. */
     public Account createAccount(Account newAccount) {
         if (repository.findByFirebaseUid(newAccount.getFirebaseUid()).isPresent()) {
-            throw new ConflictException("This login already has a BitFit account");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This login already has a BitFit account");
         }
         newAccount.setAccountId(UUID.randomUUID().toString());
         newAccount.setFriendCode(pickFreeFriendCode(newAccount.getUsername()));
@@ -58,19 +57,19 @@ public class AccountService {
 
     public Account getAccount(String accountId) {
         return repository.findById(accountId)
-                .orElseThrow(() -> new NotFoundException("No account with ID " + accountId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No account with ID " + accountId));
     }
 
     /** The account linked to a login. 404 means the user signed in but hasn't created an account yet. */
     public Account getAccountByFirebaseUid(String firebaseUid) {
         return repository.findByFirebaseUid(firebaseUid)
-                .orElseThrow(() -> new NotFoundException("No BitFit account for this login yet"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No BitFit account for this login yet"));
     }
 
     /** Finds an account by its tag, e.g. ("Marcos", "0001"). Used by Send Friend Request (SRS 3.1.30). */
     public Account getAccountByTag(String username, String friendCode) {
         return repository.findByTag(username, friendCode)
-                .orElseThrow(() -> new NotFoundException("No account " + username + "#" + friendCode));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No account " + username + "#" + friendCode));
     }
 
     /** SRS 3.1.2 Edit Account Preferences. Only the owner may edit; only non-null fields change. */
@@ -122,7 +121,7 @@ public class AccountService {
 
     private static void requireOwner(Account account, String requesterUid) {
         if (requesterUid == null || !requesterUid.equals(account.getFirebaseUid())) {
-            throw new ForbiddenException("You can only change your own account");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only change your own account");
         }
     }
 
@@ -137,7 +136,8 @@ public class AccountService {
             taken.add(other.getFriendCode());
         }
         if (taken.size() >= MAX_FRIEND_CODE) {
-            throw new ConflictException("Too many accounts are named '" + username + "'. Please pick another username");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Too many accounts are named '" + username + "'. Please pick another username");
         }
         // Random guesses are quick while the name has few users; fall back to checking every number.
         for (int attempt = 0; attempt < 50; attempt++) {

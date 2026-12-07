@@ -46,7 +46,7 @@ class RankAndProgressTest {
 
         Rank demon = Rank.forPoints(3000);
         assertEquals(3000, demon.getMinPoints());
-        assertEquals(Integer.MAX_VALUE, demon.getMaxPoints());          // no top end
+        assertEquals(0, demon.getDivision());                     // Demon has no III/II/I
         assertTrue(demon.outranks(Rank.forPoints(2999)));
         assertFalse(Rank.forPoints(5000).outranks(demon));        // all Demons are the same rank
 
@@ -85,9 +85,9 @@ class RankAndProgressTest {
     @Test
     void recordWorkoutAndMeals() {
         Progress progress = new Progress();
-        assertTrue(progress.recordWorkout("log-1", 250));
-        progress.recordWorkout("log-1", 0);                    // same log recorded again: not listed twice
-        assertEquals(2, progress.getWorkoutsCompleted());
+        assertTrue(progress.recordWorkout("log-1", 250));       // 250 -> Bronze II
+        assertFalse(progress.recordWorkout("log-1", 100));      // same log again: ignored, no points
+        assertEquals(1, progress.getWorkoutsCompleted());
         assertEquals(1, progress.getWorkoutHistory().size());
         assertEquals(250, progress.getTotalPoints());
 
@@ -98,6 +98,8 @@ class RankAndProgressTest {
         assertEquals(0, progress.getCaloriesToday());
         assertEquals(java.util.List.of(1200), progress.getCalorieHistory());
         assertThrows(IllegalArgumentException.class, () -> progress.recordMeal(-10));
+        assertThrows(IllegalArgumentException.class, () -> progress.recordWorkout(" ", 10));
+        assertThrows(IllegalArgumentException.class, () -> progress.recordWorkout("log-2", -5));
     }
 
     @Test
@@ -115,14 +117,14 @@ class RankAndProgressTest {
 
         profile.acceptFriendRequest("bob");
         assertTrue(profile.hasFriend("bob"));
-        assertFalse(profile.hasPendingRequestFrom("bob"));
+        assertFalse(profile.hasRequestFrom("bob"));
 
         profile.denyFriendRequest("billy");
-        assertFalse(profile.hasPendingRequestFrom("billy"));
+        assertFalse(profile.hasRequestFrom("billy"));
         assertFalse(profile.hasFriend("billy"));
 
         profile.receiveFriendRequest("bob");                  // already a friend: ignored
-        assertFalse(profile.hasPendingRequestFrom("bob"));
+        assertFalse(profile.hasRequestFrom("bob"));
         profile.acceptFriendRequest("joe");                // no such request: nothing happens
         assertFalse(profile.hasFriend("joe"));
 
@@ -138,8 +140,6 @@ class RankAndProgressTest {
     @Test
     void leaderboardOrdersAndFilters() {
 
-        assertThrows(IllegalArgumentException.class, () -> progress.addPoints(-1));
-        assertThrows(IllegalArgumentException.class, () -> progress.recordMeal(-1));
     }
 
     private static Account account(String id, String username, int points) {

@@ -1,11 +1,12 @@
 package com.bitfit.abstractModels;
+import java.util.ArrayList;
 import java.util.List;
 
 public abstract class abstractExercise<T>{
 
     private String name;
     private int timeMins;
-    private List<T> sets;
+    private List<T> sets = new ArrayList<>();
 
     //getters and setters 
     public String getName(){return this.name;};

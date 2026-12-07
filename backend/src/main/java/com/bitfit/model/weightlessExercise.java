@@ -37,7 +37,7 @@ public class weightlessExercise extends abstractExercise<Integer>{
         if(index<0 || setsNum()<index){
             throw new IndexOutOfBoundsException();
         } else {
-            getSets().set(rep,index);
+            getSets().set(index, rep);
         }
     }
     /*
@@ -52,9 +52,4 @@ public class weightlessExercise extends abstractExercise<Integer>{
             return getSets().get(index);
         }
     }
-
-
-
-
-
 }
