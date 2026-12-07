@@ -5,6 +5,22 @@
   font-display: swap;
 }
 
+/* raised pixel blocks: dark outline around everything, and a darker strip along the bottom
+   inside it so boxes and buttons look like they're sticking up off the page */
+:root {
+  --px-outline: #1e1e1f; /* outline color */
+  --px-edge: 3px; /* outline thickness */
+  --px-lip: 6px; /* how tall the bottom strip is */
+  --px-lip-color: #c6c6c8; /* bottom strip on white boxes */
+
+  /* buttons are gray with a light rim and a dark bottom strip */
+  --px-btn-face: #d0d1d4;
+  --px-btn-highlight: #ececee;
+  --px-btn-lip: #58585a;
+
+  --px-raised: inset 0 calc(-1 * var(--px-lip)) 0 var(--px-lip-color);
+}
+
 html {
   background: #ffffff; /* page color behind the scrolling background */
 }
@@ -50,7 +66,8 @@ img {
 /* panels: solid white so text is readable over the background */
 .px-panel {
   box-sizing: border-box;
-  border: 1px solid #999999;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
   padding: 24px;
   background: #ffffff;
 }
@@ -62,18 +79,37 @@ img {
 /* Buttons */
 .px-btn {
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 16px var(--px-lip); /* bottom padding keeps the text centered above the strip */
   font-family: inherit;
   font-size: 14px;
   color: #000000;
-  background: #ffffff;
-  border: 1px solid #999999;
+  background: var(--px-btn-face);
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow:
+    inset 0 calc(-1 * var(--px-lip)) 0 var(--px-btn-lip),
+    inset 0 0 0 var(--px-edge) var(--px-btn-highlight);
   cursor: pointer;
+}
+
+/* pushed in: the strip goes away and the text drops down.
+   --pressed is also how the selected nav tab and login tab look */
+.px-btn:active,
+.px-btn--pressed {
+  padding: var(--px-lip) 16px 0;
+  background: #b9babd;
+  box-shadow: inset 0 var(--px-edge) 0 #8e8f92;
 }
 
 .px-btn--accent,
 .px-btn--primary {
-  background: #dddddd;
+  --px-btn-face: #e4e5e8;
+}
+
+/* red tint for remove/deny/log out type buttons */
+.px-btn--danger {
+  --px-btn-face: #e9c3c3;
+  --px-btn-highlight: #f6dddd;
+  --px-btn-lip: #8a3a3a;
 }
 
 .px-btn-image {
@@ -98,8 +134,13 @@ img {
 
 .px-input {
   min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px;
   font-family: inherit;
   font-size: 14px;
+  background: #ffffff;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: inset 0 var(--px-edge) 0 var(--px-lip-color); /* sunk in, shadow on top */
 }
 
 .px-error {
@@ -180,7 +221,8 @@ img {
 .main-header {
   box-sizing: border-box;
   background: #ffffff;
-  border-bottom: 1px solid #999999;
+  border-bottom: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
   padding: 12px 24px;
   display: flex;
   flex-wrap: wrap;
@@ -221,15 +263,48 @@ img {
 .main-content h1 {
   margin: 0;
   align-self: flex-start;
-  padding: 4px 10px;
+  padding: 4px 12px calc(4px + var(--px-lip));
   background: #ffffff; /* so it's readable over the background */
-  border: 1px solid #999999;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
 }
 
 .main-panel {
   flex: 1 1 auto;
   min-height: 480px;
   display: flex;
+}
+
+/* open layout: a white column from the nav bar down to the bottom of the page,
+   with a chunky two tone pixel border on the left and right (dark outside, light inside).
+   --open-border is how thick each of the two stripes is */
+.main-content--open {
+  --open-border: 6px;
+  max-width: 1000px;
+  padding: 0;
+  background: #ffffff;
+  border-left: var(--open-border) solid var(--px-outline);
+  border-right: var(--open-border) solid var(--px-outline);
+  box-shadow:
+    inset var(--open-border) 0 0 var(--px-lip-color),
+    inset calc(-1 * var(--open-border)) 0 0 var(--px-lip-color);
+}
+
+.main-panel--open {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  padding: 40px 48px 64px;
+}
+
+@media (max-width: 520px) {
+  .main-content--open {
+    --open-border: 4px;
+  }
+
+  .main-panel--open {
+    padding: 32px 20px 48px;
+  }
 }
 
 .content-placeholder {
@@ -283,7 +358,8 @@ img {
 }
 
 .day-card {
-  border: 1px solid #999999;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -291,7 +367,7 @@ img {
 }
 
 .day-card--today {
-  border-width: 3px;
+  --px-edge: 5px;
   background: #f2f2f2;
 }
 
@@ -311,7 +387,8 @@ img {
 
 .exercise-card {
   margin: 0;
-  border: 1px solid #999999;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -397,8 +474,9 @@ img {
 }
 
 .friend-code strong {
-  border: 1px solid #999999;
-  padding: 4px 8px;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
+  padding: 4px 10px calc(4px + var(--px-lip));
   letter-spacing: 2px;
 }
 
@@ -428,7 +506,8 @@ img {
 }
 
 .friend-card {
-  border: 1px solid #999999;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -444,6 +523,217 @@ img {
 
 .friend-waiting {
   color: #777777;
+}
+
+/* meals tab */
+.meals-tab,
+.recipe-builder,
+.recipe-detail {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.meals-tab h2,
+.recipe-builder h2,
+.recipe-detail h2,
+.meals-tab p,
+.recipe-builder p,
+.recipe-detail p {
+  margin: 0;
+}
+
+.meals-tab section,
+.recipe-detail section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recipe-muted {
+  color: #777777;
+}
+
+/* a row of toggle buttons (meal type, tags, the list filter) */
+.toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recipe-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.recipe-card {
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
+  padding: 12px 12px calc(12px + var(--px-lip));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* buttons sit at the bottom so they line up across a row, even when a name wraps */
+.recipe-card .friend-actions {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* builder: name takes the space, servings and minutes stay small */
+.recipe-builder-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.recipe-name {
+  flex: 1 1 260px;
+}
+
+.recipe-number {
+  flex: 0 0 110px;
+}
+
+/* number inputs won't shrink on their own, so servings + minutes can share a row on phones */
+.recipe-number .px-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.recipe-ingredients,
+.recipe-steps {
+  min-width: 0; /* fieldsets are as wide as their content by default, which pushed the table off the side */
+  align-items: stretch;
+  padding-bottom: calc(12px + var(--px-lip));
+}
+
+.recipe-ingredients legend,
+.recipe-steps legend {
+  padding: 0 6px;
+}
+
+/* "+ add step" stays button sized instead of stretching across */
+.recipe-steps > .px-btn {
+  align-self: flex-start;
+}
+
+.food-search {
+  max-width: 420px;
+}
+
+/* search results: a stack of raised rows, click one to add it */
+.food-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.food-result {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px calc(6px + var(--px-lip));
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: #000000;
+  background: #ffffff;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
+  cursor: pointer;
+}
+
+.food-result:hover {
+  background: #f2f2f2;
+}
+
+.food-result:active {
+  padding: calc(6px + var(--px-lip)) 10px 6px;
+  box-shadow: inset 0 var(--px-edge) 0 var(--px-lip-color);
+}
+
+/* the ingredient table scrolls sideways on small screens instead of squishing */
+.ingredient-scroll {
+  overflow-x: auto;
+}
+
+.ingredient-table th,
+.ingredient-table td {
+  padding-right: 14px;
+  white-space: nowrap;
+}
+
+.ingredient-table td:first-child {
+  white-space: normal;
+  min-width: 140px;
+}
+
+.ingredient-table .px-input {
+  width: 80px;
+}
+
+.ingredient-table select.px-input {
+  width: auto;
+  min-width: 90px;
+}
+
+.recipe-totals {
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
+  background: #f2f2f2;
+  padding: 10px 12px calc(10px + var(--px-lip));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-number {
+  align-self: center;
+  min-width: 24px;
+}
+
+.recipe-step-list {
+  margin: 0;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* suggestions screen */
+.toolbar-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suggest-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.suggest-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggest-reason {
+  font-style: italic;
 }
 
 /* profile tab */
@@ -469,31 +759,39 @@ img {
   gap: 8px;
 }
 
+/* section titles (statistics, about, etc) centered over their content */
+.profile-tab section > h2 {
+  text-align: center;
+}
+
 .profile-muted,
 .profile-hint {
   color: #777777;
 }
 
-/* header: picture on the left, name/counts/bio on the right */
+/* header: everything stacked and centered, picture first */
 .profile-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: 24px 40px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #999999;
+  gap: 10px;
+  padding-bottom: 24px;
+  border-bottom: var(--px-edge) solid var(--px-outline);
+  box-shadow: 0 var(--px-edge) 0 var(--px-lip-color);
+  margin-bottom: var(--px-edge);
+  text-align: center;
 }
 
 .profile-avatar {
-  flex: 0 0 auto;
-  width: 120px;
-  height: 120px;
+  width: 180px;
+  height: calc(180px + var(--px-lip));
   box-sizing: border-box;
-  border: 3px solid #999999;
-  background: #f2f2f2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border: var(--px-edge) solid var(--px-outline);
+  padding: 6px 6px calc(6px + var(--px-lip));
+  background: var(--px-btn-face);
+  box-shadow:
+    inset 0 calc(-1 * var(--px-lip)) 0 var(--px-btn-lip),
+    inset 0 0 0 var(--px-edge) var(--px-btn-highlight);
   overflow: hidden;
 }
 
@@ -504,39 +802,52 @@ img {
   object-fit: cover;
 }
 
-.profile-summary {
-  flex: 1 1 280px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.profile-name-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.profile-counts {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
-}
-
-.profile-counts strong {
-  font-size: 18px;
+.profile-header .profile-username {
+  margin-top: 6px;
+  font-size: 26px;
+  overflow-wrap: anywhere;
 }
 
 .profile-rank {
-  font-weight: bold;
+  font-size: 12px;
+  color: #555555;
+}
+
+/* counts row, each one is a little number-over-label block */
+.profile-counts {
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+}
+
+.profile-counts li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.profile-counts strong {
+  font-size: 22px;
 }
 
 .profile-bio {
+  max-width: 480px;
   white-space: pre-wrap;
+}
+
+/* edit button stretches like instagram's, but not across the whole page */
+.profile-edit {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 6px;
+}
+
+.profile-edit .px-btn {
+  width: 100%;
 }
 
 /* recent workouts: square tiles, 3 across */
@@ -552,7 +863,8 @@ img {
 .profile-post {
   aspect-ratio: 1 / 1;
   box-sizing: border-box;
-  border: 1px solid #999999;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
   background: #f2f2f2;
   padding: 12px;
   display: flex;
@@ -575,7 +887,8 @@ img {
 }
 
 .profile-stat {
-  border: 1px solid #999999;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -596,8 +909,9 @@ img {
 }
 
 .profile-about div {
-  border: 1px solid #999999;
-  padding: 8px 12px;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
+  padding: 8px 12px calc(8px + var(--px-lip));
 }
 
 .profile-about dt {
@@ -631,8 +945,9 @@ img {
 }
 
 .profile-tags li {
-  border: 1px solid #999999;
-  padding: 2px 8px;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: inset 0 -3px 0 var(--px-lip-color); /* smaller strip, tags are tiny */
+  padding: 3px 10px 6px;
 }
 
 /* edit profile form */
@@ -652,13 +967,13 @@ img {
 }
 
 @media (max-width: 520px) {
-  .profile-header {
-    gap: 16px;
+  .profile-avatar {
+    width: 128px;
+    height: calc(128px + var(--px-lip));
   }
 
-  .profile-avatar {
-    width: 80px;
-    height: 80px;
+  .profile-counts {
+    gap: 24px;
   }
 
   .profile-post {
