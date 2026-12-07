@@ -27,6 +27,8 @@ import com.bitfit.model.WorkoutLog;
  *
  *   GET    /api/plans/me                        my weekly plan                           200
  *   PUT    /api/plans/me/workouts/{day}         set the workout for MONDAY..SUNDAY       200 / 400
+ *   PUT    /api/plans/me/goal                   pick this week's goal                    200 / 400
+ *   POST   /api/plans/me/create?date=...        fill the week from this week's goal      200 / 400
  *   DELETE /api/plans/me/workouts/{day}         make that day a rest day                 200 / 400
  *   POST   /api/workout-logs                    save the workout I did on a date         200 / 400
  *   GET    /api/workout-logs?from=...&to=...    my logs between two dates (inclusive)    200 / 400
@@ -54,6 +56,18 @@ public class PlanController {
                                                     @PathVariable("day") String day,
                                                     @RequestBody Workout workout) {
         return ResponseEntity.ok(handler.setDayWorkout(auth, day, workout));
+    }
+
+    @PutMapping("/plans/me/goal")
+    public ResponseEntity<WeeklyPlan> setGoal(@RequestHeader(name = AUTH, required = false) String auth,
+                                              @RequestBody SetGoalRequest request) {
+        return ResponseEntity.ok(handler.setGoal(auth, request));
+    }
+
+    @PostMapping("/plans/me/create")
+    public ResponseEntity<WeeklyPlan> createPlan(@RequestHeader(name = AUTH, required = false) String auth,
+                                                 @RequestParam(name = "date", required = false) String date) {
+        return ResponseEntity.ok(handler.createPlan(auth, date));
     }
 
     @DeleteMapping("/plans/me/workouts/{day}")

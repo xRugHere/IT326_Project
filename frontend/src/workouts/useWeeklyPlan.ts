@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
+import { api, hasBackend, problemsFrom } from '../api'
 import { auth } from '../firebase'
 import { dayOf, todayIso, weekStart } from './types'
 import type { Day, FitnessGoal, WeeklyGoals, Workout, WorkoutLog, WorkoutPlan } from './types'
 
-// TODO: swap localStorage for the back end (GET /api/plans/me, PUT/DELETE /api/plans/me/workouts/{day},
-// POST/GET /api/workout-logs, and something for the goal) once it runs. Components only use this hook, so nothing else changes.
+// when there's a backend and someone is signed in, everything is saved to their account through
+// /api/plans/me and /api/workout-logs. otherwise (no VITE_API_URL, or skipped login) it stays in
+// localStorage like before. components only use this hook, so they work the same either way
 
 const PLAN_KEY = 'bitfit.workoutPlan'
 const LOGS_KEY = 'bitfit.workoutLogs'
 const GOALS_KEY = 'bitfit.weeklyGoals'
+
+// the parts of GET /api/plans/me this hook uses
+type PlanResponse = { workoutPlan: { days: WorkoutPlan['days'] | null; goalsByWeek: WeeklyGoals | null } }
+
+// one user's data from the backend, uid is kept so it never shows after a different user signs in
+type Saved = { uid: string; plan: WorkoutPlan; logs: Record<string, WorkoutLog>; goals: WeeklyGoals }
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -29,11 +37,11 @@ function store(key: string, value: unknown) {
 }
 
 export function useWeeklyPlan() {
-  const [plan, setPlan] = useState<WorkoutPlan>(() => load(PLAN_KEY, { days: {} }))
-  const [logs, setLogs] = useState<Record<string, WorkoutLog>>(() => load(LOGS_KEY, {}))
+  const [localPlan, setLocalPlan] = useState<WorkoutPlan>(() => load(PLAN_KEY, { days: {} }))
+  const [localLogs, setLocalLogs] = useState<Record<string, WorkoutLog>>(() => load(LOGS_KEY, {}))
 
-  useEffect(() => store(PLAN_KEY, plan), [plan])
-  useEffect(() => store(LOGS_KEY, logs), [logs])
+  useEffect(() => store(PLAN_KEY, localPlan), [localPlan])
+  useEffect(() => store(LOGS_KEY, localLogs), [localLogs])
 
   // goals are saved per account so two people on the same computer don't share one,
   // "guest" is used when nobody is signed in
@@ -54,7 +62,46 @@ export function useWeeklyPlan() {
 
   useEffect(() => store(savedGoals.key, savedGoals.goals), [savedGoals])
 
-  const goalHistory = savedGoals.goals
+  const online = hasBackend && uid !== null
+  const [saved, setSaved] = useState<Saved | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  // bumped after a failed save so the screen goes back to what the backend really has
+  const [reloads, setReloads] = useState(0)
+
+  useEffect(() => {
+    if (!online || !uid) return
+    let cancelled = false
+    setLoading(true)
+    Promise.all([
+      api<PlanResponse>('/api/plans/me'),
+      api<WorkoutLog[]>(`/api/workout-logs?from=2000-01-01&to=${todayIso()}`),
+    ])
+      .then(([response, savedLogs]) => {
+        if (cancelled) return
+        setSaved({
+          uid,
+          plan: { days: response.workoutPlan.days ?? {} },
+          logs: Object.fromEntries(savedLogs.map((log) => [log.date, log])),
+          goals: response.workoutPlan.goalsByWeek ?? {},
+        })
+      })
+      .catch((failed) => {
+        if (!cancelled) setError(problemsFrom(failed).join(' '))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [online, uid, reloads])
+
+  const mine = online && saved?.uid === uid ? saved : null
+  const plan = online ? (mine?.plan ?? { days: {} }) : localPlan
+  const logs = online ? (mine?.logs ?? {}) : localLogs
+  const goalHistory = online ? (mine?.goals ?? {}) : savedGoals.goals
+
   const thisWeek = weekStart(todayIso())
   const goal = goalHistory[thisWeek] ?? null
 
@@ -66,34 +113,86 @@ export function useWeeklyPlan() {
       .map((week) => goalHistory[week])
       .pop() ?? null
 
+  // changes the screen right away, the backend's answer then replaces it
+  function change(update: (current: Saved) => Saved) {
+    setSaved((current) => (current ? update(current) : current))
+  }
+
+  function failed(problem: unknown) {
+    setError(problemsFrom(problem).join(' '))
+    setReloads((n) => n + 1)
+  }
+
+  // every plan endpoint sends the whole plan back, so that becomes what's shown
+  function sendPlan(path: string, method: 'PUT' | 'POST' | 'DELETE', body?: unknown) {
+    setError('')
+    api<PlanResponse>(path, { method, body })
+      .then((response) =>
+        change((current) => ({
+          ...current,
+          plan: { days: response.workoutPlan.days ?? {} },
+          goals: response.workoutPlan.goalsByWeek ?? {},
+        })),
+      )
+      .catch(failed)
+  }
+
   // only changes this week, past weeks stay the same for the progress page
   function setGoal(picked: FitnessGoal) {
+    if (online) {
+      change((current) => ({ ...current, goals: { ...current.goals, [thisWeek]: picked } }))
+      sendPlan('/api/plans/me/goal', 'PUT', { goal: picked, date: todayIso() })
+      return
+    }
     setSavedGoals((current) => ({ ...current, goals: { ...current.goals, [thisWeek]: picked } }))
   }
 
   function setDayWorkout(day: Day, workout: Workout) {
-    setPlan((current) => ({ days: { ...current.days, [day]: workout } }))
+    if (online) {
+      change((current) => ({ ...current, plan: { days: { ...current.plan.days, [day]: workout } } }))
+      sendPlan(`/api/plans/me/workouts/${day}`, 'PUT', workout)
+      return
+    }
+    setLocalPlan((current) => ({ days: { ...current.days, [day]: workout } }))
   }
 
-  // swaps the whole week at once, used by Create Workout Plan
+  // swaps the whole week at once, used by Create Workout Plan.
+  // the backend builds the same plan from this week's goal
   function replacePlan(next: WorkoutPlan) {
-    setPlan(next)
+    if (online) {
+      change((current) => ({ ...current, plan: next }))
+      sendPlan(`/api/plans/me/create?date=${todayIso()}`, 'POST')
+      return
+    }
+    setLocalPlan(next)
   }
 
   function clearDay(day: Day) {
-    setPlan((current) => {
+    const withoutDay = (current: WorkoutPlan) => {
       const days = { ...current.days }
       delete days[day]
       return { days }
-    })
+    }
+    if (online) {
+      change((current) => ({ ...current, plan: withoutDay(current.plan) }))
+      sendPlan(`/api/plans/me/workouts/${day}`, 'DELETE')
+      return
+    }
+    setLocalPlan(withoutDay)
   }
 
   /** One log per date; saving the same date again replaces it. */
   function saveLog(date: string, workout: Workout) {
-    setLogs((current) => ({
-      ...current,
-      [date]: { date, dayOfWeek: dayOf(date), workout, completedAt: Date.now() },
-    }))
+    const log: WorkoutLog = { date, dayOfWeek: dayOf(date), workout, completedAt: Date.now() }
+    if (online) {
+      setError('')
+      change((current) => ({ ...current, logs: { ...current.logs, [date]: log } }))
+      api<WorkoutLog>('/api/workout-logs', { method: 'POST', body: { date, workout } })
+        .then((savedLog) => change((current) => ({ ...current, logs: { ...current.logs, [date]: savedLog } })))
+        .catch(failed)
+      return
+    }
+    setLocalLogs((current) => ({ ...current, [date]: log }))
   }
 
   /** The most recent logs, newest first. */
@@ -103,5 +202,19 @@ export function useWeeklyPlan() {
       .slice(0, count)
   }
 
-  return { plan, logs, goal, lastGoal, goalHistory, setDayWorkout, replacePlan, clearDay, saveLog, latestLogs, setGoal }
+  return {
+    plan,
+    logs,
+    goal,
+    lastGoal,
+    goalHistory,
+    loading,
+    error,
+    setDayWorkout,
+    replacePlan,
+    clearDay,
+    saveLog,
+    latestLogs,
+    setGoal,
+  }
 }

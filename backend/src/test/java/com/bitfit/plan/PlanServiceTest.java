@@ -18,9 +18,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.bitfit.model.weightedExercise;
 import com.bitfit.model.ExerciseSet;
+import com.bitfit.model.FitnessGoal;
 import com.bitfit.model.WeeklyPlan;
 import com.bitfit.model.Workout;
 import com.bitfit.model.WorkoutLog;
+import com.bitfit.model.WorkoutPlan;
 
 class PlanServiceTest {
 
@@ -172,6 +174,145 @@ class PlanServiceTest {
         ResponseStatusException e = assertThrows(ResponseStatusException.class,
                 () -> service.deleteLog("acct-1", TODAY));
         assertEquals(HttpStatus.NOT_FOUND, e.getStatusCode());
+    }
+
+    @Test
+    void restTimeIsSavedWithTheExercise() {
+        Workout workout = pushDay();
+        workout.getExercises().get(0).setRestSeconds(90);
+        service.setDayWorkout("acct-1", DayOfWeek.MONDAY, workout);
+
+        Workout saved = service.getPlan("acct-1").getWorkoutPlan().workoutFor(DayOfWeek.MONDAY);
+        assertEquals(90, saved.getExercises().get(0).getRestSeconds());
+    }
+
+    @Test
+    void rejectsRestOutsideZeroToTenMinutes() {
+        Workout tooLong = pushDay();
+        tooLong.getExercises().get(0).setRestSeconds(601);
+        Workout negative = pushDay();
+        negative.getExercises().get(0).setRestSeconds(-1);
+
+        assertThrows(ResponseStatusException.class, () -> service.setDayWorkout("acct-1", DayOfWeek.MONDAY, tooLong));
+        assertThrows(ResponseStatusException.class, () -> service.setDayWorkout("acct-1", DayOfWeek.MONDAY, negative));
+    }
+
+    // SRS 3.1.24 Select Workout Goal
+
+    @Test
+    void noGoalUntilOneIsPicked() {
+        assertNull(service.getGoal("acct-1", TODAY));
+    }
+
+    @Test
+    void goalIsSavedForTheWholeWeek() {
+        service.setGoal("acct-1", FitnessGoal.BUILD_MUSCLE, TODAY.plusDays(2));   // wednesday
+
+        assertEquals(FitnessGoal.BUILD_MUSCLE, service.getGoal("acct-1", TODAY));              // monday
+        assertEquals(FitnessGoal.BUILD_MUSCLE, service.getGoal("acct-1", TODAY.plusDays(6))); // sunday
+        assertNull(service.getGoal("acct-1", TODAY.plusDays(7)));                             // next monday
+        assertEquals(FitnessGoal.BUILD_MUSCLE,
+                repository.findPlanByAccountId("acct-1").get().getWorkoutPlan().getGoalsByWeek().get("2026-11-09"));
+    }
+
+    @Test
+    void changingTheGoalOnlyChangesThatWeek() {
+        service.setGoal("acct-1", FitnessGoal.LOSE_WEIGHT, TODAY.minusDays(7));
+        service.setGoal("acct-1", FitnessGoal.GAIN_WEIGHT, TODAY);
+        service.setGoal("acct-1", FitnessGoal.MAINTAIN_WEIGHT, TODAY);
+
+        assertEquals(FitnessGoal.LOSE_WEIGHT, service.getGoal("acct-1", TODAY.minusDays(7)));
+        assertEquals(FitnessGoal.MAINTAIN_WEIGHT, service.getGoal("acct-1", TODAY));
+        assertEquals(FitnessGoal.MAINTAIN_WEIGHT, service.getPlan("acct-1").getWorkoutPlan().getGoal());
+    }
+
+    @Test
+    void goalUsesTodayWhenNoDateIsGiven() {
+        service.setGoal("acct-1", FitnessGoal.LOSE_WEIGHT, null);
+
+        assertEquals(FitnessGoal.LOSE_WEIGHT, service.getGoal("acct-1", TODAY));
+    }
+
+    @Test
+    void goalsAreSeparatePerAccount() {
+        service.setGoal("acct-1", FitnessGoal.BUILD_MUSCLE, TODAY);
+
+        assertNull(service.getGoal("acct-2", TODAY));
+    }
+
+    @Test
+    void settingAGoalKeepsThePlannedDays() {
+        service.setDayWorkout("acct-1", DayOfWeek.MONDAY, pushDay());
+        service.setGoal("acct-1", FitnessGoal.BUILD_MUSCLE, TODAY);
+
+        assertEquals("Push Day", service.getPlan("acct-1").getWorkoutPlan().workoutFor(DayOfWeek.MONDAY).getName());
+    }
+
+    @Test
+    void rejectsMissingGoal() {
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> service.setGoal("acct-1", null, TODAY));
+        assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
+    }
+
+    @Test
+    void parseGoalAcceptsAnyCaseAndRejectsBadNames() {
+        assertEquals(FitnessGoal.BUILD_MUSCLE, PlanHandler.parseGoal(" build_muscle "));
+        assertThrows(ResponseStatusException.class, () -> PlanHandler.parseGoal("GET_HUGE"));
+        assertThrows(ResponseStatusException.class, () -> PlanHandler.parseGoal(null));
+    }
+
+    // SRS 3.1.11 Create Workout Plan
+
+    @Test
+    void createPlanNeedsAGoalFirst() {
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> service.createPlan("acct-1", TODAY));
+        assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
+        assertTrue(service.getPlan("acct-1").getWorkoutPlan().getDays().isEmpty());
+    }
+
+    @Test
+    void createPlanFillsTheWeekForTheGoal() {
+        service.setGoal("acct-1", FitnessGoal.BUILD_MUSCLE, TODAY);
+        WorkoutPlan plan = service.createPlan("acct-1", TODAY).getWorkoutPlan();
+
+        assertEquals(5, plan.getDays().size());
+        assertNull(plan.workoutFor(DayOfWeek.THURSDAY));
+        Workout monday = plan.workoutFor(DayOfWeek.MONDAY);
+        assertEquals("Push Day", monday.getName());
+        weightedExercise bench = monday.getExercises().get(0);
+        assertEquals("Bench Press", bench.getName());
+        assertEquals(4, bench.getSets().size());
+        assertEquals(8, bench.getSets().get(0).getReps());
+        assertEquals(0.0, bench.getSets().get(0).getWeightLbs());
+        assertEquals(90, bench.getRestSeconds());
+    }
+
+    @Test
+    void createPlanReplacesDaysAlreadyPlanned() {
+        service.setDayWorkout("acct-1", DayOfWeek.SUNDAY, pushDay());
+        service.setGoal("acct-1", FitnessGoal.MAINTAIN_WEIGHT, TODAY);
+        WorkoutPlan plan = service.createPlan("acct-1", TODAY).getWorkoutPlan();
+
+        assertEquals(3, plan.getDays().size());
+        assertNull(plan.workoutFor(DayOfWeek.SUNDAY));
+    }
+
+    @Test
+    void everyGoalMakesWorkoutsThatPassValidation() {
+        for (FitnessGoal goal : FitnessGoal.values()) {
+            for (Workout workout : PlanTemplates.forGoal(goal).values()) {
+                service.validateWorkout(workout);   // throws if anything is wrong
+            }
+        }
+    }
+
+    @Test
+    void editingACreatedPlanDoesNotChangeTheTemplate() {
+        PlanTemplates.forGoal(FitnessGoal.GAIN_WEIGHT).get("MONDAY").getExercises().clear();
+
+        assertEquals(3, PlanTemplates.forGoal(FitnessGoal.GAIN_WEIGHT).get("MONDAY").getExercises().size());
     }
 
     /** Bench press pyramid: 135x8, 155x6, 175x4. */
