@@ -18,12 +18,13 @@ public interface AccountRepository {
 
     Optional<Account> findById(String accountId);
 
-    /** Case-insensitive. */
-    Optional<Account> findByUsername(String username);
+    /** Every account with this username, ignoring case (usernames can repeat). */
+    List<Account> findAllByUsername(String username);
+
+    /** The account with this tag, e.g. ("Marcos", "0001") for Marcos#0001. Username ignores case. */
+    Optional<Account> findByTag(String username, String friendCode);
 
     Optional<Account> findByFirebaseUid(String firebaseUid);
-
-    Optional<Account> findByFriendCode(String friendCode);
 
     /** Accounts that have a pending friend request from the given account. */
     List<Account> findByPendingRequestFrom(String accountId);

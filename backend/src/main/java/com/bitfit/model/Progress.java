@@ -14,32 +14,67 @@ public class Progress {
     private List<Integer> calorieHistory = new ArrayList<>();  // one total per past day
 
     public Progress() {
+        this.rank = Rank.forPoints(0);
     }
 
     /** Adds points and updates the rank. Returns true if the user moved up a rank. */
     public boolean addPoints(int points) {
-        // TODO
-        return false;
+        if (points < 0) {
+            throw new IllegalArgumentException("Points cannot be negative");
+        }
+
+        Rank previousRank = rank == null ? Rank.forPoints(totalPoints) : rank;
+        long updatedPoints = (long) totalPoints + points;
+        totalPoints = (int) Math.min((long) Integer.MAX_VALUE, updatedPoints);
+        rank = Rank.forPoints(totalPoints);
+        return rank.outranks(previousRank);
     }
 
     /** Records a completed workout and awards its points. Returns true if the user ranked up. */
     public boolean recordWorkout(String workoutLogId, int pointsEarned) {
-        // TODO
-        return false;
+        if (workoutLogId == null || workoutLogId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Workout log ID is required");
+        }
+        if (pointsEarned < 0) {
+            throw new IllegalArgumentException("Points cannot be negative");
+        }
+        if (workoutHistory == null) {
+            workoutHistory = new ArrayList<>();
+        }
+        if (workoutHistory.contains(workoutLogId)) {
+            return false;
+        }
+
+        workoutHistory.add(workoutLogId);
+        workoutsCompleted++;
+        return addPoints(pointsEarned);
     }
 
     /** Adds a meal's calories to today's total. */
     public void recordMeal(int calories) {
-        // TODO
+        if (calories < 0) {
+            throw new IllegalArgumentException("Calories cannot be negative");
+        }
+        caloriesToday += calories;
     }
 
     /** Saves today's calorie total to the history and resets it to 0. */
     public void startNewDay() {
-        // TODO
+        if (calorieHistory == null) {
+            calorieHistory = new ArrayList<>();
+        }
+        calorieHistory.add(caloriesToday);
+        caloriesToday = 0;
     }
 
     public int getTotalPoints() { return totalPoints; }
-    public void setTotalPoints(int totalPoints) { this.totalPoints = totalPoints; }
+    public void setTotalPoints(int totalPoints) {
+        if (totalPoints < 0) {
+            throw new IllegalArgumentException("Points cannot be negative");
+        }
+        this.totalPoints = totalPoints;
+        this.rank = Rank.forPoints(totalPoints);
+    }
 
     public Rank getRank() { return rank; }
     public void setRank(Rank rank) { this.rank = rank; }

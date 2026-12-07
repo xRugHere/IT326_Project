@@ -3,8 +3,6 @@ import com.bitfit.abstractModels.*;
 /** One exercise inside a workout, for example Bench Press, with every set the user does of it. */
 public class weightlessExercise extends abstractExercise<Integer>{
     
-    
-    
     public weightlessExercise() { };
     public weightlessExercise(String name) {
         setName(name);

@@ -7,9 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.bitfit.exception.ConflictException;
+import com.bitfit.exception.ForbiddenException;
+import com.bitfit.exception.NotFoundException;
 import com.bitfit.model.Account;
 
 class AccountServiceTest {
@@ -25,61 +32,154 @@ class AccountServiceTest {
 
     @Test
     void createAccountSetsUpIdFriendCodeAndStartingRank() {
+        Account created = service.createAccount(newAccount("uid-1", "Marcos"));
 
+        assertNotNull(created.getAccountId());
+        assertTrue(created.getFriendCode().matches("\\d{4}"));
+        assertNotEquals("0000", created.getFriendCode());
+        assertEquals("Marcos#" + created.getFriendCode(), created.tag());
+        assertEquals(0, created.getProgress().getTotalPoints());
+        assertEquals("Bronze III", created.getProgress().getRank().displayName());
+        assertTrue(created.getProfile().getFriendIds().isEmpty());
+        assertTrue(created.getCreatedAt() > 0);
+        assertTrue(repository.findById(created.getAccountId()).isPresent());
     }
 
     @Test
-    void friendCodesAreUnique() {
-
+    void friendCodesAreUniqueForTheSameUsername() {
+        Set<String> codes = new HashSet<>();
+        for (int i = 0; i < 200; i++) {
+            codes.add(service.createAccount(newAccount("uid-" + i, "Sam")).getFriendCode());
+        }
+        assertEquals(200, codes.size());
     }
 
     @Test
     void sameLoginCannotCreateTwoAccounts() {
-
+        service.createAccount(newAccount("uid-1", "Marcos"));
+        assertThrows(ConflictException.class, () -> service.createAccount(newAccount("uid-1", "MarcosAgain")));
     }
 
     @Test
-    void usernamesAreUniqueIgnoringCase() {
+    void sameUsernameGetsADifferentNumber() {
+        Account first = service.createAccount(newAccount("uid-1", "Marcos"));
+        Account second = service.createAccount(newAccount("uid-2", "mARCOS"));
+        assertNotEquals(first.getFriendCode(), second.getFriendCode());
+        assertEquals(2, repository.findAllByUsername("marcos").size());
+    }
 
+    @Test
+    void tooManyAccountsWithOneUsernameIsAConflict() {
+        for (int n = 1; n <= AccountService.MAX_FRIEND_CODE; n++) {
+            Account taken = newAccount("uid-" + n, "Sam");
+            taken.setAccountId("id-" + n);
+            taken.setFriendCode(String.format("%04d", n));
+            repository.save(taken);
+        }
+        assertThrows(ConflictException.class, () -> service.createAccount(newAccount("uid-new", "Sam")));
+        assertTrue(service.createAccount(newAccount("uid-other", "Sammy")).getFriendCode().matches("\\d{4}"));
     }
 
     @Test
     void usersCanOnlyChangeTheirOwnAccount() {
+        Account marcos = service.createAccount(newAccount("uid-marcos", "Marcos"));
+        AccountUpdate update = new AccountUpdate(null, null, "hacked", null, null, null, null, null, null, null);
 
+        assertThrows(ForbiddenException.class, () -> service.updateAccount("uid-bob", marcos.getAccountId(), update));
+        assertThrows(ForbiddenException.class, () -> service.deleteAccount("uid-bob", marcos.getAccountId()));
+        assertTrue(repository.findById(marcos.getAccountId()).isPresent());
+        assertNotEquals("hacked", repository.findById(marcos.getAccountId()).get().getBio());
     }
 
     @Test
     void findsAccountByLogin() {
-
+        Account created = service.createAccount(newAccount("uid-1", "Marcos"));
+        assertEquals(created.getAccountId(), service.getAccountByFirebaseUid("uid-1").getAccountId());
+        assertThrows(NotFoundException.class, () -> service.getAccountByFirebaseUid("uid-nobody"));
     }
 
     @Test
-    void findsAccountsByUsernameAndFriendCode() {
-
+    void findsAccountByTag() {
+        Account created = service.createAccount(newAccount("uid-1", "Marcos"));
+        assertEquals(created.getAccountId(), service.getAccountByTag("marcos", created.getFriendCode()).getAccountId());
     }
 
     @Test
     void missingAccountThrowsNotFound() {
-
+        assertThrows(NotFoundException.class, () -> service.getAccount("no-such-id"));
+        assertThrows(NotFoundException.class, () -> service.getAccountByTag("nobody", "0001"));
     }
 
     @Test
     void updateChangesOnlyTheFieldsSent() {
+        Account marcos = service.createAccount(newAccount("uid-1", "Marcos"));
+        AccountUpdate update = new AccountUpdate(null, null, "Leg day every day", null, null, 182.5,
+                List.of("Peanuts"), null, null, null);
 
+        Account updated = service.updateAccount("uid-1", marcos.getAccountId(), update);
+
+        assertEquals("Leg day every day", updated.getBio());
+        assertEquals(182.5, updated.getWeightLbs());
+        assertEquals(List.of("Peanuts"), updated.getAllergies());
+        assertEquals("Marcos", updated.getUsername());          // not sent, unchanged
+        assertEquals(20, updated.getAge());                     // not sent, unchanged
+        assertEquals(70.0, updated.getHeightInches());           // not sent, unchanged
     }
 
     @Test
-    void cannotRenameToSomeoneElsesUsername() {
+    void renamingKeepsTheNumberUnlessItIsTaken() {
+        Account bob = service.createAccount(newAccount("uid-bob", "bob"));
+        Account marcos = service.createAccount(newAccount("uid-marcos", "Marcos"));
 
+        // Marcos#1234 -> Jordan#1234: nobody else is Jordan, so the number stays.
+        String code = marcos.getFriendCode();
+        AccountUpdate toJordan = new AccountUpdate("Jordan", null, null, null, null, null, null, null, null, null);
+        Account jordan = service.updateAccount("uid-marcos", marcos.getAccountId(), toJordan);
+        assertEquals("Jordan#" + code, jordan.tag());
+
+        // Make Jordan's number collide with bob's, then rename to bob: a new number is picked.
+        jordan.setFriendCode(bob.getFriendCode());
+        repository.save(jordan);
+        AccountUpdate tobob = new AccountUpdate("bob", null, null, null, null, null, null, null, null, null);
+        Account renamed = service.updateAccount("uid-marcos", marcos.getAccountId(), tobob);
+        assertEquals("bob", renamed.getUsername());
+        assertNotEquals(bob.getFriendCode(), renamed.getFriendCode());
+
+        // Changing only the capitals of your own name keeps the number.
+        String before = renamed.getFriendCode();
+        AccountUpdate recase = new AccountUpdate("bob", null, null, null, null, null, null, null, null, null);
+        assertEquals(before, service.updateAccount("uid-marcos", marcos.getAccountId(), recase).getFriendCode());
     }
 
     @Test
     void deleteRemovesAccountFromFriendsAndPendingRequests() {
+        Account marcos = service.createAccount(newAccount("uid-marcos", "Marcos"));
+        Account bob = service.createAccount(newAccount("uid-bob", "bob"));
+        Account billy = service.createAccount(newAccount("uid-billy", "billy"));
 
+        // Marcos and bob are friends; Marcos has a request pending with billy.
+        marcos.getProfile().addFriend(bob.getAccountId());
+        bob.getProfile().addFriend(marcos.getAccountId());
+        billy.getProfile().receiveFriendRequest(marcos.getAccountId());
+        repository.save(marcos);
+        repository.save(bob);
+        repository.save(billy);
+
+        service.deleteAccount("uid-marcos", marcos.getAccountId());
+
+        assertFalse(repository.findById(marcos.getAccountId()).isPresent());
+        assertFalse(repository.findById(bob.getAccountId()).get().getProfile().hasFriend(marcos.getAccountId()));
+        assertFalse(repository.findById(billy.getAccountId()).get().getProfile().hasPendingRequestFrom(marcos.getAccountId()));
     }
 
     private Account newAccount(String firebaseUid, String username) {
-        // TODO: build an Account with this login ID and username
-        return null;
+        Account account = new Account();
+        account.setFirebaseUid(firebaseUid);
+        account.setUsername(username);
+        account.setEmail(username.toLowerCase() + "@example.com");
+        account.setAge(20);
+        account.setHeightInches(70.0);
+        account.setWeightLbs(170.0);
+        return account;
     }
 }

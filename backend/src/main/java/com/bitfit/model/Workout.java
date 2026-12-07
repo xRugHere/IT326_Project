@@ -3,12 +3,15 @@ package com.bitfit.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.bitfit.abstractModels.abstractExercise;
+
 /** A single workout made up of one or more exercises. */
 public class Workout {
 
     private String workoutId;
     private String name;
-    private List<Exercise> exercises = new ArrayList<>();
+    //pointer list so it can point to both types of abstracts
+    private List<abstractExercise> exercises = new ArrayList<>();
 
     public Workout() {
     }
@@ -18,7 +21,10 @@ public class Workout {
         this.name = name;
     }
 
-    public void addExercise(Exercise exercise) {
+    public void addWeigthedExercise(weightedExercise exercise) {
+        exercises.add(exercise);
+    }
+    public void addWeightlessExercise(weightlessExercise exercise) {
         exercises.add(exercise);
     }
 
@@ -33,6 +39,6 @@ public class Workout {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
-    public List<Exercise> getExercises() { return exercises; }
-    public void setExercises(List<Exercise> exercises) { this.exercises = exercises; }
+    public List<abstractExercise> getExercises() { return exercises; }
+    public void setExercises(List<abstractExercise> exercises) { this.exercises = exercises; }
 }
