@@ -28,6 +28,16 @@ export type FoodPreferences = {
   dietaryRestrictions: string[]
 }
 
+// what the profile says, e.g. ["AVOIDING peanuts", "DIET: vegan"], so it's clear why some recipes never show up
+export function preferenceSummary(prefs: FoodPreferences): string[] {
+  const avoiding = [...prefs.allergies, ...prefs.dislikedFoods]
+  return [
+    avoiding.length > 0 ? `AVOIDING ${avoiding.join(', ')}` : '',
+    prefs.dietaryRestrictions.length > 0 ? `DIET: ${prefs.dietaryRestrictions.join(', ')}` : '',
+    prefs.favoriteFoods.length > 0 ? `FAVORITES: ${prefs.favoriteFoods.join(', ')}` : '',
+  ].filter(Boolean)
+}
+
 // same limits as MealHandler
 export const SUGGEST_LIMITS = { requestLength: 200, maxCount: 5, minCalories: 100, maxCalories: 3000 } as const
 

@@ -5,8 +5,8 @@ import ChallengesTab from '../components/challenges/ChallengesTab'
 import FriendsTab from '../components/friends/FriendsTab'
 import MealsTab from '../components/meals/MealsTab'
 import ProfileTab from '../components/profile/ProfileTab'
+import ProgressTab from '../components/progress/ProgressTab'
 import WorkoutsTab from '../components/workouts/WorkoutsTab'
-import { useProfile } from '../profile/useProfile'
 
 // tabs that use the open layout (no title, no box, white column with faded sides)
 // add more ids here once the other pages get restyled
@@ -23,7 +23,6 @@ function MainPage() {
   const [active, setActive] = useState(navTabs[0].id)
   const activeTab = navTabs.find((tab) => tab.id === active) ?? navTabs[0]
   const open = OPEN_LAYOUT_TABS.includes(activeTab.id)
-  const { profile } = useProfile()
   //const { profile } = useProfile()
 
   return (
@@ -44,14 +43,7 @@ function MainPage() {
           ) : activeTab.id === 'profile' ? (
             <ProfileTab />
           ) : (
-          <div className="content-placeholder">
-             <p>MAIN PAGE CONTENT</p>
-            <div>
-              <p className = "px-panel" >
-                { profile.totalPoints } points, { profile.rank } rank
-              </p>
-            </div>
-          </div>
+            <ProgressTab />
           )}
         </PixelPanel>
       </main>

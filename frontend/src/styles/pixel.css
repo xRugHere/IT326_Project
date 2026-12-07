@@ -390,6 +390,46 @@ img {
   color: #555555;
 }
 
+/* meal plan week, a bit wider than the workout week since every day has 4 meals */
+.meal-week {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+
+.meal-slots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meal-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-bottom: 6px;
+  border-bottom: 2px dashed #bbbbbb;
+}
+
+/* the recipe name opens it, looks like text with an underline */
+.meal-slot-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  color: inherit;
+}
+
+button.meal-slot-name {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .exercise-card {
   margin: 0;
   border: var(--px-edge) solid var(--px-outline);
@@ -1078,4 +1118,110 @@ img {
     padding: 6px;
     font-size: 11px;
   }
+}
+
+/* home / progress page */
+.progress-tab {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.progress-tab h2,
+.progress-tab p {
+  margin: 0;
+}
+
+.progress-tab section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-rank {
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
+  padding: 16px 16px calc(16px + var(--px-lip));
+}
+
+.progress-rank-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.progress-rank-head > div,
+.progress-points {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-rank-name {
+  font-size: 28px;
+}
+
+.progress-points {
+  align-items: flex-end;
+}
+
+.progress-points strong {
+  font-size: 24px;
+}
+
+/* rank bar: outlined like the other pixel boxes, filled from the left */
+.progress-meter {
+  height: 20px;
+  border: var(--px-edge) solid var(--px-outline);
+  background: #ececee;
+}
+
+.progress-meter-fill {
+  height: 100%;
+  background: #257de0;
+}
+
+.progress-chart {
+  position: relative;
+  border: var(--px-edge) solid var(--px-outline);
+  box-shadow: var(--px-raised);
+  padding: 8px 8px calc(8px + var(--px-lip));
+}
+
+.progress-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+
+.progress-chart rect:focus {
+  outline: 2px solid var(--px-outline);
+}
+
+.progress-tooltip {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: #ffffff;
+  border: 2px solid var(--px-outline);
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+
+/* there for screen readers, not drawn */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

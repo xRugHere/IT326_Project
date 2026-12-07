@@ -42,10 +42,15 @@ public class ChallengeService {
                                 boolean sentByMe) {
     }
 
+    // all time totals for the progress page. finished/missed = ones sent to you that you did or ran out of time on,
+    // pointsEarned = from the ones you finished, friendsFinished = ones you sent that your friend did
+    public record ChallengeStats(int finished, int missed, int pointsEarned, int friendsFinished) {
+    }
+
     // everything on the challenges tab. sent/incoming are still waiting to be accepted,
     // recent is the last few that finished (completed, expired or declined)
     public record ChallengesOverview(List<ChallengeView> sent, List<ChallengeView> active, List<ChallengeView> incoming,
-                                     List<ChallengeView> recent) {
+                                     List<ChallengeView> recent, ChallengeStats stats) {
     }
 
     // message is what happened, e.g. "Challenge sent to Marcos"
@@ -74,9 +79,19 @@ public class ChallengeService {
 
         Map<String, Optional<Account>> people = new HashMap<>(); // so each person is only looked up once
         List<ChallengeView> sent = new ArrayList<>(), active = new ArrayList<>(), incoming = new ArrayList<>(), recent = new ArrayList<>();
+        int finished = 0, missed = 0, pointsEarned = 0, friendsFinished = 0;
         mine.sort(Comparator.comparingLong(Challenge::getDeadline));
         for (Challenge challenge : mine) {
             expireIfLate(challenge);
+            boolean toMe = myId.equals(challenge.getRecipientId());
+            if (challenge.getStatus() == ChallengeStatus.COMPLETED && toMe) {
+                finished++;
+                pointsEarned += challenge.getPointValue();
+            } else if (challenge.getStatus() == ChallengeStatus.COMPLETED) {
+                friendsFinished++;
+            } else if (challenge.getStatus() == ChallengeStatus.EXPIRED && toMe) {
+                missed++;
+            }
             Optional<ChallengeView> view = view(challenge, myId, people);
             if (view.isEmpty()) {
                 continue; // the other person deleted their account
@@ -89,7 +104,8 @@ public class ChallengeService {
                 case CANCELLED -> { } // the sender took it back, nothing to show
             }
         }
-        return new ChallengesOverview(sent, active, incoming, recent.stream().limit(RECENT_LIMIT).toList());
+        return new ChallengesOverview(sent, active, incoming, recent.stream().limit(RECENT_LIMIT).toList(),
+                new ChallengeStats(finished, missed, pointsEarned, friendsFinished));
     }
 
     /** sends one of your friends a challenge, they have `days` days to do it */

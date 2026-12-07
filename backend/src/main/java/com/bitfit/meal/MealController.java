@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.bitfit.meal.MealPlanService.GenerateRequest;
+import com.bitfit.meal.MealPlanService.MealPlanView;
+import com.bitfit.meal.MealPlanService.PlanMealRequest;
+import com.bitfit.meal.MealPlanService.ReplacePlanRequest;
 import com.bitfit.meal.MealService.MealSuggestions;
 import com.bitfit.meal.MealService.SuggestMealsRequest;
 import com.bitfit.meal.RecipeService.RecipeRequest;
@@ -39,7 +43,14 @@ import com.bitfit.model.Food;
  *   POST   /api/meals/suggestions          recipes picked for me, from built-ins and my own         200 / 400
  *                                          (body: SuggestMealsRequest)
  *
- * TODO: POST /api/meals/plan to add a picked recipe to my weekly meal plan (see MealService)
+ *   GET    /api/meal-plan                  my week, MONDAY-SUNDAY, each day's meals + totals         200
+ *   PUT    /api/meal-plan/{day}/{meal}     put a recipe on a day's breakfast/lunch/dinner/snack     200 / 400 / 404
+ *                                          (body: { recipeId })
+ *   DELETE /api/meal-plan/{day}/{meal}     take that meal off the plan                              200 / 400
+ *   POST   /api/meal-plan/generate         a new week picked for me, NOT saved so I can look first  200 / 400
+ *                                          (body: { request, maxCalories, includeSnacks })
+ *   PUT    /api/meal-plan                  replace the whole week, e.g. keep a generated plan       200 / 400 / 404
+ *                                          (body: { days: { MONDAY: { breakfast: recipeId, ... } } })
  */
 @RestController
 @RequestMapping("/api")
@@ -108,5 +119,35 @@ public class MealController {
     public ResponseEntity<MealSuggestions> suggestMeals(@RequestHeader(name = AUTH, required = false) String auth,
                                                         @RequestBody(required = false) SuggestMealsRequest request) {
         return ResponseEntity.ok(handler.suggestMeals(auth, request));
+    }
+
+    @GetMapping("/meal-plan")
+    public ResponseEntity<MealPlanView> getMealPlan(@RequestHeader(name = AUTH, required = false) String auth) {
+        return ResponseEntity.ok(handler.getMealPlan(auth));
+    }
+
+    @PutMapping("/meal-plan")
+    public ResponseEntity<MealPlanView> replaceMealPlan(@RequestHeader(name = AUTH, required = false) String auth,
+                                                        @RequestBody(required = false) ReplacePlanRequest request) {
+        return ResponseEntity.ok(handler.replaceMealPlan(auth, request));
+    }
+
+    @PostMapping("/meal-plan/generate")
+    public ResponseEntity<MealPlanView> generateMealPlan(@RequestHeader(name = AUTH, required = false) String auth,
+                                                         @RequestBody(required = false) GenerateRequest request) {
+        return ResponseEntity.ok(handler.generateMealPlan(auth, request));
+    }
+
+    @PutMapping("/meal-plan/{day}/{meal}")
+    public ResponseEntity<MealPlanView> planMeal(@RequestHeader(name = AUTH, required = false) String auth,
+                                                 @PathVariable("day") String day, @PathVariable("meal") String meal,
+                                                 @RequestBody(required = false) PlanMealRequest request) {
+        return ResponseEntity.ok(handler.planMeal(auth, day, meal, request));
+    }
+
+    @DeleteMapping("/meal-plan/{day}/{meal}")
+    public ResponseEntity<MealPlanView> clearMeal(@RequestHeader(name = AUTH, required = false) String auth,
+                                                  @PathVariable("day") String day, @PathVariable("meal") String meal) {
+        return ResponseEntity.ok(handler.clearMeal(auth, day, meal));
     }
 }
