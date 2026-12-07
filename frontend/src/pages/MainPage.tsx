@@ -1,11 +1,21 @@
 import { useState } from 'react'
 import NavBar, { navTabs } from '../components/NavBar'
 import PixelPanel from '../components/pixel/PixelPanel'
+import FriendsTab from '../components/friends/FriendsTab'
+import ProfileTab from '../components/profile/ProfileTab'
 import WorkoutsTab from '../components/workouts/WorkoutsTab'
+//import examplePicture from '../../assets/images/Rank1.png'
+//import examplePicture2 from '../../assets/images/demon mode.png'
+//import { useProfile } from '../profile/useProfile'
+
+
+
+
 
 function MainPage() {
   const [active, setActive] = useState(navTabs[0].id)
   const activeTab = navTabs.find((tab) => tab.id === active) ?? navTabs[0]
+  //const { profile } = useProfile()
 
   return (
     <div className="main-page">
@@ -16,9 +26,13 @@ function MainPage() {
         <PixelPanel className="main-panel">
           {activeTab.id === 'workouts' ? (
             <WorkoutsTab />
+          ) : activeTab.id === 'friends' ? (
+            <FriendsTab />
+          ) : activeTab.id === 'profile' ? (
+            <ProfileTab />
           ) : (
             <div className="content-placeholder">
-              <p>MAIN PAGE CONTENT</p>
+             <p>MAIN PAGE CONTENT</p>
             </div>
           )}
         </PixelPanel>

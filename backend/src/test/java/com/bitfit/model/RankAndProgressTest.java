@@ -138,6 +138,8 @@ class RankAndProgressTest {
     @Test
     void leaderboardOrdersAndFilters() {
 
+        assertThrows(IllegalArgumentException.class, () -> progress.addPoints(-1));
+        assertThrows(IllegalArgumentException.class, () -> progress.recordMeal(-1));
     }
 
     private static Account account(String id, String username, int points) {

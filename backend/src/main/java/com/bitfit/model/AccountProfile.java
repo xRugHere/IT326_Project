@@ -16,29 +16,32 @@ public class AccountProfile {
     public AccountProfile() {
     }
 
-    /** Adds a pending request, unless the sender is already a friend or already has one pending. */
+    // adds a request to the list of pending requests, ignores if already a friend or if the request is already in the list
     public void receiveFriendRequest(String fromAccountId) {
-        if (fromAccountId != null && !hasFriend(fromAccountId) && !hasPendingRequestFrom(fromAccountId)) {
-            pendingRequestIds.add(fromAccountId);
+        if (fromAccountId == null || friendIds.contains(fromAccountId) || pendingRequestIds.contains(fromAccountId)) {
+            return;
         }
+        pendingRequestIds.add(fromAccountId);
     }
 
-    /** Moves the sender from pending requests to friends. Does nothing if there is no such request. */
+    // sets the request as accepted, adds the account to the friend list and removes the request from the pending list
     public void acceptFriendRequest(String fromAccountId) {
         if (pendingRequestIds.remove(fromAccountId)) {
             addFriend(fromAccountId);
         }
     }
 
+    // Removes the request from the list of pending requests. Does nothing if there was no request from that account
     public void denyFriendRequest(String fromAccountId) {
         pendingRequestIds.remove(fromAccountId);
     }
 
-    /** True if this account has a pending request from the given account. */
-    public boolean hasPendingRequestFrom(String accountId) {
+    // check if there is a pending request from the given account
+    public boolean hasRequestFrom(String accountId) {
         return pendingRequestIds.contains(accountId);
     }
 
+    // ignores if already a friend and removes the request if it exists
     public void addFriend(String accountId) {
         if (accountId != null && !friendIds.contains(accountId)) {
             friendIds.add(accountId);
@@ -54,6 +57,7 @@ public class AccountProfile {
         return friendIds.contains(accountId);
     }
 
+    // adds a challenge, its ignored if the challenge is already in the list
     public void addChallenge(String challengeId) {
         if (challengeId != null && !challengeIds.contains(challengeId)) {
             challengeIds.add(challengeId);
@@ -65,11 +69,13 @@ public class AccountProfile {
     }
 
     public List<String> getFriendIds() { return friendIds; }
-    public void setFriendIds(List<String> friendIds) { this.friendIds = friendIds; }
+    public void setFriendIds(List<String> friendIds) { this.friendIds = friendIds == null ? new ArrayList<>() : friendIds; }
 
     public List<String> getPendingRequestIds() { return pendingRequestIds; }
-    public void setPendingRequestIds(List<String> pendingRequestIds) { this.pendingRequestIds = pendingRequestIds; }
+    public void setPendingRequestIds(List<String> pendingRequestIds) {
+        this.pendingRequestIds = pendingRequestIds == null ? new ArrayList<>() : pendingRequestIds;
+    }
 
     public List<String> getChallengeIds() { return challengeIds; }
-    public void setChallengeIds(List<String> challengeIds) { this.challengeIds = challengeIds; }
+    public void setChallengeIds(List<String> challengeIds) { this.challengeIds = challengeIds == null ? new ArrayList<>() : challengeIds; }
 }

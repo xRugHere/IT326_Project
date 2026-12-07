@@ -1,21 +1,25 @@
 import { useState } from 'react'
 import PixelButton from '../pixel/PixelButton'
+import GoalPicker from './GoalPicker'
 import WeekView from './WeekView'
 import WorkoutEditor from './WorkoutEditor'
-import { dayOf, todayIso } from '../../workouts/types'
+import { GOAL_INFO, addDays, dayOf, daysBetween, shortDate, todayIso, weekStart } from '../../workouts/types'
 import type { Day } from '../../workouts/types'
 import { useWeeklyPlan } from '../../workouts/useWeeklyPlan'
 
-type View = { kind: 'week' } | { kind: 'planDay'; day: Day } | { kind: 'logToday' }
+type View = { kind: 'week' } | { kind: 'planDay'; day: Day } | { kind: 'logToday' } | { kind: 'goal' }
 
 function WorkoutsTab() {
-  const { plan, logs, setDayWorkout, clearDay, saveLog, latestLogs } = useWeeklyPlan()
+  const { plan, logs, goal, lastGoal, setDayWorkout, clearDay, saveLog, latestLogs, setGoal } = useWeeklyPlan()
   const [view, setView] = useState<View>({ kind: 'week' })
   const [message, setMessage] = useState('')
 
   const date = todayIso()
   const today = dayOf(date)
   const todaysLog = logs[date]
+  const monday = weekStart(date)
+  const daysLeft = daysBetween(date, addDays(monday, 6))
+  const weekLabel = `WEEK OF ${shortDate(monday)} - ${shortDate(addDays(monday, 6))}`
   const backToWeek = (text = '') => {
     setMessage(text)
     setView({ kind: 'week' })
@@ -63,10 +67,43 @@ function WorkoutsTab() {
     )
   }
 
+  if (view.kind === 'goal') {
+    return (
+      <GoalPicker
+        weekLabel={weekLabel}
+        current={goal}
+        suggested={lastGoal}
+        onSave={(picked) => {
+          setGoal(picked)
+          backToWeek(`This week's goal: ${GOAL_INFO[picked].label}.`)
+        }}
+        onCancel={() => backToWeek()}
+      />
+    )
+  }
+
   const history = latestLogs(5)
 
   return (
     <div className="workouts-tab">
+      <section className="goal-box">
+        <div className="goal-box-info">
+          <small>THIS WEEK'S GOAL</small>
+          <strong>{goal ? GOAL_INFO[goal].label : 'NOT PICKED YET'}</strong>
+          <small>
+            {weekLabel} · {daysLeft === 0 ? 'LAST DAY' : `${daysLeft} ${daysLeft === 1 ? 'DAY' : 'DAYS'} LEFT`}
+          </small>
+        </div>
+        <PixelButton
+          label={goal ? 'CHANGE GOAL' : 'SET GOAL'}
+          variant={goal ? 'idle' : 'accent'}
+          onClick={() => {
+            setMessage('')
+            setView({ kind: 'goal' })
+          }}
+        />
+      </section>
+
       <div className="workouts-toolbar">
         <h2>WEEKLY PLAN</h2>
         <PixelButton

@@ -15,6 +15,7 @@ export const navTabs: NavTab[] = [
   { id: 'home', label: 'HOME', asset: 'navHome' },
   { id: 'workouts', label: 'WORKOUTS', asset: 'navWorkouts' },
   { id: 'challenges', label: 'CHALLENGES', asset: 'navChallenges' },
+  { id: 'friends', label: 'FRIENDS', asset: 'navFriends' },
   { id: 'profile', label: 'PROFILE', asset: 'navProfile' },
 ]
 

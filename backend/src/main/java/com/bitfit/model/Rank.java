@@ -61,10 +61,10 @@ public class Rank {
         return other == null || minPoints > other.minPoints;
     }
 
-    /** Readable name such as "Gold II" (not named getX so Firestore does not store it). */
+    // Readable name such as "Gold II"
     public String displayName() {
         if (division < 1 || division >= ROMAN.length) {
-            return tier;                                           // Demon
+            return tier;    // Demon
         }
         return tier + " " + ROMAN[division];
     }
