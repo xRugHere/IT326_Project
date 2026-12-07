@@ -1,54 +1,65 @@
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import PixelButton from '../pixel/PixelButton'
-import { FRIEND_CODE_LENGTH } from '../../friends/types'
+import { TAG_MAX_LENGTH, tagOf } from '../../friends/types'
 import type { Friend } from '../../friends/types'
 import { useFriends } from '../../friends/useFriends'
+import type { ActionResult } from '../../friends/useFriends'
 
 function FriendsTab() {
-  const { myFriendCode, friends, incoming, sent, sendRequest, acceptRequest, denyRequest, removeFriend } = useFriends()
-  const [code, setCode] = useState('')
+  const { available, loading, error: loadError, myTag, friends, incoming, sent, sendRequest, acceptRequest, denyRequest, removeFriend } =
+    useFriends()
+  const [tag, setTag] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false) // one thing at a time so a double click doesn't send twice
 
-  function show(text: string) {
-    setError('')
-    setMessage(text)
+  // runs a friend action and shows how it went
+  async function act(action: () => Promise<ActionResult>): Promise<boolean> {
+    if (busy) return false
+    setBusy(true)
+    const result = await action()
+    setBusy(false)
+    setMessage(result.ok ? result.message : '')
+    setError(result.ok ? '' : result.message)
+    return result.ok
   }
 
-  function handleSend(e: FormEvent) {
+  async function handleSend(e: FormEvent) {
     e.preventDefault()
-    const result = sendRequest(code)
-    if (result.ok) {
-      setCode('')
-      show(result.message)
-    } else {
+    if (!tag.trim()) {
       setMessage('')
-      setError(result.message)
+      setError('Enter a friend tag like Marcos#0001')
+      return
     }
+    if (await act(() => sendRequest(tag))) setTag('')
   }
+
+  if (!available) return <p>Friends need the backend running. Set VITE_API_URL to use them.</p>
+  if (loading) return <p>LOADING YOUR FRIENDS...</p>
+  if (loadError) return <p className="px-error">{loadError}</p>
 
   return (
     <div className="friends-tab">
       <div className="friends-toolbar">
         <h2>ADD A FRIEND</h2>
         <p className="friend-code">
-          YOUR FRIEND CODE: <strong>{myFriendCode}</strong>
+          YOUR FRIEND TAG: <strong>{myTag}</strong>
         </p>
       </div>
 
       <form className="friends-add" onSubmit={handleSend}>
         <label className="px-field">
-          FRIEND CODE
+          FRIEND TAG
           <input
             className="px-input"
-            value={code}
-            placeholder="e.g. CASEY234"
-            maxLength={FRIEND_CODE_LENGTH + 4}
-            onChange={(e) => setCode(e.target.value)}
+            value={tag}
+            placeholder="e.g. Marcos#0001"
+            maxLength={TAG_MAX_LENGTH + 4}
+            onChange={(e) => setTag(e.target.value)}
           />
         </label>
-        <PixelButton type="submit" label="SEND REQUEST" variant="primary" />
+        <PixelButton type="submit" label={busy ? 'WORKING...' : 'SEND REQUEST'} variant="primary" />
       </form>
 
       {error && <p className="px-error friends-error">{error}</p>}
@@ -59,22 +70,8 @@ function FriendsTab() {
         <FriendList people={incoming} empty="No friend requests right now.">
           {(person) => (
             <>
-              <PixelButton
-                label="ACCEPT"
-                variant="primary"
-                onClick={() => {
-                  acceptRequest(person.accountId)
-                  show(`You and ${person.username} are now friends.`)
-                }}
-              />
-              <PixelButton
-                label="DENY"
-                variant="danger"
-                onClick={() => {
-                  denyRequest(person.accountId)
-                  show(`Request from ${person.username} denied.`)
-                }}
-              />
+              <PixelButton label="ACCEPT" variant="primary" onClick={() => void act(() => acceptRequest(person))} />
+              <PixelButton label="DENY" variant="danger" onClick={() => void act(() => denyRequest(person))} />
             </>
           )}
         </FriendList>
@@ -82,17 +79,8 @@ function FriendsTab() {
 
       <section>
         <h2>MY FRIENDS ({friends.length})</h2>
-        <FriendList people={friends} empty="No friends yet. Share your friend code to get started.">
-          {(person) => (
-            <PixelButton
-              label="REMOVE"
-              variant="danger"
-              onClick={() => {
-                removeFriend(person.accountId)
-                show(`${person.username} removed from your friends.`)
-              }}
-            />
-          )}
+        <FriendList people={friends} empty="No friends yet. Share your friend tag to get started.">
+          {(person) => <PixelButton label="REMOVE" variant="danger" onClick={() => void act(() => removeFriend(person))} />}
         </FriendList>
       </section>
 
@@ -122,6 +110,7 @@ function FriendList({ people, empty, children }: FriendListProps) {
       {people.map((person) => (
         <li key={person.accountId} className="friend-card">
           <strong>{person.username}</strong>
+          <small>{tagOf(person)}</small>
           <small>
             {person.rank} · {person.totalPoints} PTS
           </small>

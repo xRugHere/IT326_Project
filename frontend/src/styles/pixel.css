@@ -618,6 +618,11 @@ img {
   color: #777777;
 }
 
+/* challenges tab, reuses the friends styles. days and points only need a little room */
+.friends-add .challenge-small-field {
+  flex: 0 0 90px;
+}
+
 /* meals tab */
 .meals-tab,
 .recipe-builder,
