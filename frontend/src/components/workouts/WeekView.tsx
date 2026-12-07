@@ -38,7 +38,8 @@ function WeekView({ plan, today, loggedToday, onEditDay }: WeekViewProps) {
             ) : (
               <strong className="day-card-rest">REST</strong>
             )}
-            <PixelButton label={workout ? 'EDIT' : 'PLAN'} onClick={() => onEditDay(day)} />
+            {/* SRS 3.1.14 is triggered by an "Add Workout" button */}
+            <PixelButton label={workout ? 'EDIT' : 'ADD WORKOUT'} onClick={() => onEditDay(day)} />
           </li>
         )
       })}

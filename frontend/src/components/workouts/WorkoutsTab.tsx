@@ -56,7 +56,7 @@ function WorkoutsTab() {
     return (
       <WorkoutEditor
         key={view.day}
-        title={`PLAN ${view.day}`}
+        title={planned ? `EDIT ${view.day}` : `ADD WORKOUT · ${view.day}`}
         initial={planned}
         saveLabel="SAVE TO PLAN"
         onSave={(workout) => {

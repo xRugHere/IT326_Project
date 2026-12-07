@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import PixelButton from '../pixel/PixelButton'
+import { DEFAULT_REST_SECONDS, EXERCISE_GROUPS, MAX_REST_SECONDS, isListedExercise } from '../../workouts/exercises'
 import type { Workout } from '../../workouts/types'
 
 // Inputs are kept as strings while editing so a field can be blank; they become numbers on save.
+// custom is true when the user typed their own exercise instead of picking one from the list
 type DraftSet = { reps: string; weightLbs: string }
-type DraftExercise = { name: string; sets: DraftSet[] }
+type DraftExercise = { name: string; custom: boolean; rest: string; sets: DraftSet[] }
+
+const CUSTOM = 'custom'
 
 type WorkoutEditorProps = {
   title: string
@@ -17,7 +21,12 @@ type WorkoutEditorProps = {
 }
 
 const emptySet = (): DraftSet => ({ reps: '', weightLbs: '' })
-const emptyExercise = (): DraftExercise => ({ name: '', sets: [emptySet()] })
+const emptyExercise = (): DraftExercise => ({
+  name: '',
+  custom: false,
+  rest: String(DEFAULT_REST_SECONDS),
+  sets: [emptySet()],
+})
 
 function toDraft(workout?: Workout): { name: string; exercises: DraftExercise[] } {
   if (!workout) return { name: '', exercises: [emptyExercise()] }
@@ -25,6 +34,9 @@ function toDraft(workout?: Workout): { name: string; exercises: DraftExercise[] 
     name: workout.name,
     exercises: workout.exercises.map((exercise) => ({
       name: exercise.name,
+      // older workouts could have any name typed in, those open as custom
+      custom: exercise.name !== '' && !isListedExercise(exercise.name),
+      rest: String(exercise.restSeconds ?? DEFAULT_REST_SECONDS),
       sets: exercise.sets.map((set) => ({ reps: String(set.reps), weightLbs: String(set.weightLbs) })),
     })),
   }
@@ -40,10 +52,15 @@ function validate(name: string, exercises: DraftExercise[]): { workout?: Workout
     name: name.trim(),
     exercises: exercises.map((exercise, i) => {
       const label = exercise.name.trim() || `Exercise ${i + 1}`
-      if (!exercise.name.trim()) problems.push(`${label} needs a name`)
+      if (!exercise.name.trim()) problems.push(exercise.custom ? `${label} needs a name` : `${label}: pick an exercise`)
       if (exercise.sets.length === 0) problems.push(`${label} needs at least one set`)
+      const restSeconds = Number(exercise.rest)
+      if (exercise.rest.trim() === '' || !Number.isInteger(restSeconds) || restSeconds < 0 || restSeconds > MAX_REST_SECONDS) {
+        problems.push(`${label}: rest has to be 0 to ${MAX_REST_SECONDS} seconds`)
+      }
       return {
         name: exercise.name.trim(),
+        restSeconds,
         sets: exercise.sets.map((set, s) => {
           const reps = Number(set.reps)
           const weightLbs = set.weightLbs.trim() === '' ? 0 : Number(set.weightLbs)
@@ -112,14 +129,53 @@ function WorkoutEditor({ title, initial, saveLabel, onSave, onCancel, onClear, c
       {exercises.map((exercise, exerciseIndex) => (
         <fieldset key={exerciseIndex} className="exercise-card">
           <div className="exercise-header">
-            <input
+            <select
               className="px-input"
-              aria-label={`Exercise ${exerciseIndex + 1} name`}
-              value={exercise.name}
-              placeholder="Exercise, e.g. Bench Press"
-              maxLength={50}
-              onChange={(e) => updateExercise(exerciseIndex, (ex) => ({ ...ex, name: e.target.value }))}
-            />
+              aria-label={`Exercise ${exerciseIndex + 1}`}
+              value={exercise.custom ? CUSTOM : exercise.name}
+              onChange={(e) => {
+                const picked = e.target.value
+                updateExercise(exerciseIndex, (ex) =>
+                  picked === CUSTOM ? { ...ex, custom: true, name: '' } : { ...ex, custom: false, name: picked },
+                )
+              }}
+            >
+              <option value="" disabled>
+                Pick an exercise
+              </option>
+              {EXERCISE_GROUPS.map((group) => (
+                <optgroup key={group.muscle} label={group.muscle}>
+                  {group.exercises.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+              <option value={CUSTOM}>CUSTOM (type your own)</option>
+            </select>
+            {exercise.custom && (
+              <input
+                className="px-input"
+                aria-label={`Exercise ${exerciseIndex + 1} name`}
+                value={exercise.name}
+                placeholder="Exercise name"
+                maxLength={50}
+                onChange={(e) => updateExercise(exerciseIndex, (ex) => ({ ...ex, name: e.target.value }))}
+              />
+            )}
+            <label className="exercise-rest">
+              REST (SEC)
+              <input
+                className="px-input"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={MAX_REST_SECONDS}
+                value={exercise.rest}
+                onChange={(e) => updateExercise(exerciseIndex, (ex) => ({ ...ex, rest: e.target.value }))}
+              />
+            </label>
             <PixelButton
               label="REMOVE"
               variant="danger"
