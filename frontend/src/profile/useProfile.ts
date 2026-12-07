@@ -1,15 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
+import { onAuthStateChanged } from 'firebase/auth'
 import { auth } from '../firebase'
+import { ApiError, api, hasBackend, problemsFrom } from '../api'
 import type { Profile } from './types'
 
-// TODO: swap localStorage for the backend once it runs, GET /api/accounts/me to load and
-// PATCH /api/accounts/{id} to save. components only use this hook so nothing else has to change
-// points and rank stay at the starting values until the backend actually gives out points
+// with a backend: GET /api/accounts/me to load and PATCH /api/accounts/{id} to save. the first time
+// someone signs in there's no account yet, so needsSetup is true and the profile tab asks for the
+// 4 things POST /api/accounts needs (createAccount).
+// without one (no VITE_API_URL): kept in the browser like before, points and rank stay at the start values.
+// MainPage, ProfileTab and the meal suggestions all use this, so it's one shared copy instead of
+// each one loading its own
 
 const PROFILE_KEY = 'bitfit.profile'
 
+// what GET /api/accounts/me sends, Profile is just the part the pages use
+type AccountResponse = Profile & { accountId: string }
+
+type ProfileState = { profile: Profile; accountId: string | null; loading: boolean; error: string; needsSetup: boolean }
+
+// what POST /api/accounts needs to make someone's account
+export type NewAccount = { username: string; age: number; heightInches: number; weightLbs: number }
+
 function startingProfile(): Profile {
-  // until accounts come from the backend, use the signed in email, e.g. "alex@x.com" -> "alex"
+  // starting username from the signed in email, e.g. "alex@x.com" -> "alex". they can change it on the profile tab
   const fromEmail = auth.currentUser?.email?.split('@')[0].replace(/[^A-Za-z0-9_]/g, '_').slice(0, 20)
   return {
     username: fromEmail && fromEmail.length >= 3 ? fromEmail : 'bitfit_user',
@@ -28,7 +41,7 @@ function startingProfile(): Profile {
   }
 }
 
-function load(): Profile {
+function loadSaved(): Profile {
   try {
     const saved = localStorage.getItem(PROFILE_KEY)
     return saved ? { ...startingProfile(), ...(JSON.parse(saved) as Partial<Profile>) } : startingProfile()
@@ -45,15 +58,95 @@ function store(value: Profile) {
   }
 }
 
-export function useProfile() {
-  const [profile, setProfile] = useState<Profile>(load)
+// ---- the shared copy ----
 
-  useEffect(() => store(profile), [profile])
+let state: ProfileState | null = null // made the first time a page asks, so the signed in email is known by then
+const listeners = new Set<() => void>()
 
-  // only changes the fields you pass in, like the backend PATCH
-  function updateProfile(changes: Partial<Profile>) {
-    setProfile((current) => ({ ...current, ...changes }))
+function current(): ProfileState {
+  if (!state) {
+    state = hasBackend
+      ? { profile: startingProfile(), accountId: null, loading: true, error: '', needsSetup: false }
+      : { profile: loadSaved(), accountId: null, loading: false, error: '', needsSetup: false }
   }
+  return state
+}
 
-  return { profile, updateProfile }
+function setState(change: Partial<ProfileState>) {
+  state = { ...current(), ...change }
+  listeners.forEach((listener) => listener())
+}
+
+let watching = false
+let loadedFor: string | null = null // whose account is loaded (or loading), so it only loads once per login
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  if (hasBackend && !watching) {
+    watching = true
+    // loads the account whenever someone signs in, including after a refresh
+    onAuthStateChanged(auth, (user) => {
+      if (user && user.uid !== loadedFor) {
+        loadedFor = user.uid
+        void loadAccount()
+      } else if (!user) {
+        loadedFor = null
+        setState({ profile: startingProfile(), accountId: null, loading: true, error: '', needsSetup: false })
+      }
+    })
+  }
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+async function loadAccount() {
+  setState({ loading: true, error: '', needsSetup: false })
+  try {
+    const account = await api<AccountResponse>('/api/accounts/me')
+    setState({ profile: account, accountId: account.accountId, loading: false })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      // first time signing in, the profile tab asks for what the account needs
+      setState({ profile: startingProfile(), loading: false, needsSetup: true })
+      return
+    }
+    loadedFor = null // so it tries again next time
+    setState({ loading: false, error: problemsFrom(error).join(' ') })
+  }
+}
+
+/** makes their bitfit account the first time they sign in. resolves to an error message if it couldn't */
+async function createAccount(fields: NewAccount): Promise<string | undefined> {
+  try {
+    const account = await api<AccountResponse>('/api/accounts', { method: 'POST', body: fields })
+    setState({ profile: account, accountId: account.accountId, needsSetup: false, error: '' })
+    return undefined
+  } catch (error) {
+    return problemsFrom(error).join('; ')
+  }
+}
+
+/** only changes the fields you pass in. resolves to an error message if it couldn't save */
+async function updateProfile(changes: Partial<Profile>): Promise<string | undefined> {
+  if (!hasBackend) {
+    const profile = { ...current().profile, ...changes }
+    store(profile)
+    setState({ profile })
+    return undefined
+  }
+  const { accountId } = current()
+  if (!accountId) return 'Your account is still loading, try again in a second'
+  try {
+    const account = await api<AccountResponse>(`/api/accounts/${accountId}`, { method: 'PATCH', body: changes })
+    setState({ profile: account })
+    return undefined
+  } catch (error) {
+    return problemsFrom(error).join(' ')
+  }
+}
+
+export function useProfile() {
+  const { profile, loading, error, needsSetup } = useSyncExternalStore(subscribe, current)
+  return { profile, loading, error, needsSetup, updateProfile, createAccount }
 }

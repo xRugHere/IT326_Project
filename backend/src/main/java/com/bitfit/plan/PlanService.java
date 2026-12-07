@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.bitfit.model.Exercise;
+import com.bitfit.model.weightedExercise;
 import com.bitfit.model.ExerciseSet;
 import com.bitfit.model.WeeklyPlan;
 import com.bitfit.model.Workout;
@@ -110,7 +110,7 @@ public class PlanService {
         List<String> problems = new ArrayList<>();
         String name = checkName(workout.getName(), "Workout name", problems);
 
-        List<Exercise> exercises = workout.getExercises() == null ? List.of() : workout.getExercises();
+        List<weightedExercise> exercises = workout.getExercises() == null ? List.of() : workout.getExercises();
         if (exercises.isEmpty()) {
             problems.add("Add at least one exercise");
         } else if (exercises.size() > MAX_EXERCISES) {
@@ -119,13 +119,13 @@ public class PlanService {
 
         Workout cleaned = new Workout(workout.getWorkoutId(), name);
         for (int i = 0; i < exercises.size(); i++) {
-            Exercise exercise = exercises.get(i);
+            weightedExercise exercise = exercises.get(i);
             String label = "Exercise " + (i + 1);
             if (exercise == null) {
                 problems.add(label + " is empty");
                 continue;
             }
-            Exercise cleanedExercise = new Exercise(checkName(exercise.getName(), label + " name", problems));
+            weightedExercise cleanedExercise = new weightedExercise(checkName(exercise.getName(), label + " name", problems));
             if (cleanedExercise.getName() != null) {
                 label = cleanedExercise.getName();
             }
@@ -151,7 +151,7 @@ public class PlanService {
                 }
                 cleanedExercise.addSet(new ExerciseSet(set.getReps(), set.getWeightLbs()));
             }
-            cleaned.addExercise(cleanedExercise);
+            cleaned.addWeigthedExercise(cleanedExercise);
         }
 
         if (!problems.isEmpty()) {

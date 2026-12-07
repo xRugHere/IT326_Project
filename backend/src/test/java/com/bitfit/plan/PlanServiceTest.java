@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.bitfit.model.Exercise;
+import com.bitfit.model.weightedExercise;
 import com.bitfit.model.ExerciseSet;
 import com.bitfit.model.WeeklyPlan;
 import com.bitfit.model.Workout;
@@ -88,11 +88,11 @@ class PlanServiceTest {
     @Test
     void rejectsBadWorkoutsAndReportsEveryProblem() {
         Workout workout = new Workout(null, "");
-        Exercise noSets = new Exercise("Squat");
-        Exercise badSet = new Exercise("Bench Press");
+        weightedExercise noSets = new weightedExercise("Squat");
+        weightedExercise badSet = new weightedExercise("Bench Press");
         badSet.addSet(new ExerciseSet(0, -5));
-        workout.addExercise(noSets);
-        workout.addExercise(badSet);
+        workout.addWeigthedExercise(noSets);
+        workout.addWeigthedExercise(badSet);
 
         ResponseStatusException e = assertThrows(ResponseStatusException.class,
                 () -> service.setDayWorkout("acct-1", DayOfWeek.MONDAY, workout));
@@ -112,9 +112,9 @@ class PlanServiceTest {
     @Test
     void bodyweightSetsAreAllowed() {
         Workout workout = new Workout(null, "Calisthenics");
-        Exercise pushUps = new Exercise("Push-ups");
+        weightedExercise pushUps = new weightedExercise("Push-ups");
         pushUps.addSet(new ExerciseSet(20, 0));
-        workout.addExercise(pushUps);
+        workout.addWeigthedExercise(pushUps);
 
         service.setDayWorkout("acct-1", DayOfWeek.FRIDAY, workout);
     }
@@ -177,11 +177,11 @@ class PlanServiceTest {
     /** Bench press pyramid: 135x8, 155x6, 175x4. */
     private static Workout pushDay() {
         Workout workout = new Workout(null, "Push Day");
-        Exercise bench = new Exercise("Bench Press");
+        weightedExercise bench = new weightedExercise("Bench Press");
         bench.addSet(new ExerciseSet(8, 135));
         bench.addSet(new ExerciseSet(6, 155));
         bench.addSet(new ExerciseSet(4, 175));
-        workout.addExercise(bench);
+        workout.addWeigthedExercise(bench);
         return workout;
     }
 }

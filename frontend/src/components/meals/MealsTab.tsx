@@ -20,7 +20,7 @@ type View =
   | { kind: 'build'; title: string; draft: RecipeDraft; recipeId?: string }
 
 function MealsTab() {
-  const { builtIn, mine, saveRecipe, deleteRecipe } = useRecipes()
+  const { builtIn, mine, loading, error, saveRecipe, deleteRecipe } = useRecipes()
   const [view, setView] = useState<View>({ kind: 'list' })
   const [filter, setFilter] = useState<MealType | 'all'>('all')
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
@@ -37,9 +37,9 @@ function MealsTab() {
     setView({ kind: 'build', title: 'NEW RECIPE', draft: toDraft(recipe, `${recipe.name} (copy)`.slice(0, 60)) })
   const startEdit = (recipe: Recipe) =>
     setView({ kind: 'build', title: `EDIT ${recipe.name}`, draft: toDraft(recipe), recipeId: recipe.recipeId })
-  const remove = (recipe: Recipe) => {
-    deleteRecipe(recipe.recipeId)
-    backToList(`Deleted ${recipe.name}.`)
+  const remove = async (recipe: Recipe) => {
+    const failed = await deleteRecipe(recipe.recipeId)
+    backToList(failed ?? `Deleted ${recipe.name}.`)
   }
 
   if (view.kind === 'build') {
@@ -48,8 +48,8 @@ function MealsTab() {
         title={view.title}
         initial={view.draft}
         saveLabel="SAVE RECIPE"
-        onSave={(fields) => {
-          const result = saveRecipe(fields, view.recipeId)
+        onSave={async (fields) => {
+          const result = await saveRecipe(fields, view.recipeId)
           if (!result.ok) return result.message
           backToList(`${result.recipe.name} saved to your recipes.`)
           return undefined
@@ -178,6 +178,8 @@ function MealsTab() {
       </div>
 
       {message && <p role="status">{message}</p>}
+      {loading && <p className="recipe-muted">LOADING YOUR RECIPES...</p>}
+      {error && <p className="px-error">{error}</p>}
 
       <section>
         <h2>MY RECIPES ({mine.length})</h2>

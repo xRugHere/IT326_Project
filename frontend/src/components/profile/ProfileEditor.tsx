@@ -6,7 +6,7 @@ import type { Profile } from '../../profile/types'
 
 type ProfileEditorProps = {
   profile: Profile
-  onSave: (changes: Partial<Profile>) => void
+  onSave: (changes: Partial<Profile>) => Promise<string | undefined> // resolves to an error message if it couldn't save
   onCancel: () => void
 }
 
@@ -43,8 +43,9 @@ function ProfileEditor({ profile, onSave, onCancel }: ProfileEditorProps) {
     dislikedFoods: profile.dislikedFoods.join(', '),
   })
   const [problems, setProblems] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault()
     const found: string[] = []
     const name = username.trim()
@@ -68,9 +69,10 @@ function ProfileEditor({ profile, onSave, onCancel }: ProfileEditorProps) {
     }
 
     setProblems(found)
-    if (found.length > 0) return
+    if (found.length > 0 || saving) return
 
-    onSave({
+    setSaving(true)
+    const error = await onSave({
       username: name,
       bio: bio.trim(),
       ...converted,
@@ -79,6 +81,8 @@ function ProfileEditor({ profile, onSave, onCancel }: ProfileEditorProps) {
       favoriteFoods: cleanList(lists.favoriteFoods),
       dislikedFoods: cleanList(lists.dislikedFoods),
     })
+    setSaving(false)
+    if (error) setProblems([error])
   }
 
   return (
@@ -142,7 +146,7 @@ function ProfileEditor({ profile, onSave, onCancel }: ProfileEditorProps) {
       )}
 
       <div className="workout-actions">
-        <PixelButton type="submit" label="SAVE PROFILE" variant="primary" />
+        <PixelButton type="submit" label={saving ? 'SAVING...' : 'SAVE PROFILE'} variant="primary" />
         <PixelButton label="CANCEL" onClick={onCancel} />
       </div>
     </form>

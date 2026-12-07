@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import examplePicture from '../../assets/images/demon mode.png'
 import PixelButton from '../pixel/PixelButton'
+import AccountSetup from './AccountSetup'
 import ProfileEditor from './ProfileEditor'
 import { useFriends } from '../../friends/useFriends'
 import { formatHeight } from '../../profile/types'
@@ -11,20 +12,36 @@ import { useWeeklyPlan } from '../../workouts/useWeeklyPlan'
 const POST_COUNT = 9
 
 function ProfileTab() {
-  const { profile, updateProfile } = useProfile()
+  const { profile, loading, error, needsSetup, updateProfile, createAccount } = useProfile()
   const { plan, logs, latestLogs } = useWeeklyPlan()
   const { friends, myFriendCode } = useFriends()
   const [editing, setEditing] = useState(false)
   const [message, setMessage] = useState('')
 
+  // first sign in with a backend, nothing else works until their account exists
+  if (needsSetup) {
+    return (
+      <AccountSetup
+        suggestedUsername={profile.username}
+        onCreate={async (account) => {
+          const failed = await createAccount(account)
+          if (!failed) setMessage('Account created. Add your food preferences so meal suggestions fit you.')
+          return failed
+        }}
+      />
+    )
+  }
+
   if (editing) {
     return (
       <ProfileEditor
         profile={profile}
-        onSave={(changes) => {
-          updateProfile(changes)
+        onSave={async (changes) => {
+          const failed = await updateProfile(changes)
+          if (failed) return failed // stays open so they can fix it
           setEditing(false)
           setMessage('Profile saved.')
+          return undefined
         }}
         onCancel={() => setEditing(false)}
       />
@@ -64,6 +81,10 @@ function ProfileTab() {
     { label: 'FAVORITE FOODS', items: profile.favoriteFoods },
     { label: 'DISLIKED FOODS', items: profile.dislikedFoods },
   ]
+
+  // only happens with a backend: their account is loading, or couldn't load
+  if (loading) return <p className="recipe-muted">LOADING YOUR PROFILE...</p>
+  if (error) return <p className="px-error">{error}</p>
 
   return (
     <div className="profile-tab">

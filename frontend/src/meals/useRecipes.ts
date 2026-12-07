@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
+import { api, hasBackend, problemsFrom } from '../api'
 import { BUILT_IN_RECIPES, FOODS } from './data'
 import { toFoodItem } from './types'
 import type { Food, FoodItem, Recipe } from './types'
 import type { RecipeFields } from './draft'
+import type { RecipeView } from './suggest'
 
-// TODO: swap localStorage and data.ts for the backend once it runs:
-//   GET /api/foods?q=... for searchFoods, GET /api/recipes for the lists,
-//   POST /api/recipes to create, PUT /api/recipes/{id} to edit, DELETE /api/recipes/{id}
-// components only use this hook so nothing else has to change
+// with a backend: GET /api/recipes for the lists, POST /api/recipes to create, PUT /api/recipes/{id}
+// to edit, DELETE /api/recipes/{id}. without one (no VITE_API_URL): kept in the browser like before.
+// food search stays local either way, data.ts is copied from the same foods.json so the ids match
+// and searching doesn't need a request every keystroke
 
 const RECIPES_KEY = 'bitfit.recipes'
 const MY_ACCOUNT = 'me' // stand in for the account id until accounts come from the backend
@@ -18,7 +20,8 @@ const foodsById = new Map(FOODS.map((food) => [food.foodId, food]))
 
 export const findFood = (foodId: string): Food | undefined => foodsById.get(foodId)
 
-// built-ins with their macros filled in from the foods, same as BuiltInRecipes on the backend
+// built-ins with their macros filled in from the foods, same as FoodCatalog on the backend.
+// with a backend these show right away and get swapped for the backend's copy once it loads
 const builtIn: Recipe[] = BUILT_IN_RECIPES.map((source) => ({
   ...source,
   ownerAccountId: null,
@@ -31,7 +34,7 @@ const builtIn: Recipe[] = BUILT_IN_RECIPES.map((source) => ({
     .filter((item): item is FoodItem => item !== null),
 }))
 
-// same as InMemoryFoodRepository.search: every word has to match, names starting with
+// same as FoodCatalog.searchFoods: every word has to match, names starting with
 // the search go first, then shorter names
 export function searchFoods(query: string): Food[] {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
@@ -69,12 +72,39 @@ function newId(): string {
 export type SaveResult = { ok: true; recipe: Recipe } | { ok: false; message: string }
 
 export function useRecipes() {
-  const [mine, setMine] = useState<Recipe[]>(load)
+  const [mine, setMine] = useState<Recipe[]>(hasBackend ? [] : load)
+  const [builtInList, setBuiltInList] = useState<Recipe[]>(builtIn)
+  const [loading, setLoading] = useState(hasBackend)
+  const [error, setError] = useState('')
 
-  useEffect(() => store(mine), [mine])
+  useEffect(() => {
+    if (!hasBackend) store(mine)
+  }, [mine])
+
+  useEffect(() => {
+    if (!hasBackend) return
+    let cancelled = false
+    api<RecipeView[]>('/api/recipes')
+      .then((views) => {
+        if (cancelled) return
+        const recipes = views.map((view) => view.recipe)
+        setBuiltInList(recipes.filter((recipe) => recipe.ownerAccountId === null))
+        setMine(recipes.filter((recipe) => recipe.ownerAccountId !== null))
+      })
+      .catch((failed) => {
+        if (!cancelled) setError(problemsFrom(failed).join(' '))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   // makes a new recipe, or replaces one of mine when recipeId is given
-  function saveRecipe(fields: RecipeFields, recipeId?: string): SaveResult {
+  async function saveRecipe(fields: RecipeFields, recipeId?: string): Promise<SaveResult> {
+    if (hasBackend) return saveToBackend(fields, recipeId)
     if (!recipeId && mine.length >= MAX_RECIPES) {
       return { ok: false, message: `You can have at most ${MAX_RECIPES} recipes, delete one first` }
     }
@@ -85,11 +115,38 @@ export function useRecipes() {
     return { ok: true, recipe }
   }
 
-  function deleteRecipe(recipeId: string) {
+  // the backend works out the macros itself, so it only gets which food, how much and the unit
+  async function saveToBackend(fields: RecipeFields, recipeId?: string): Promise<SaveResult> {
+    const body = {
+      ...fields,
+      ingredients: fields.ingredients.map(({ foodId, amount, unit }) => ({ foodId, amount, unit })),
+    }
+    try {
+      const { recipe } = await api<RecipeView>(recipeId ? `/api/recipes/${recipeId}` : '/api/recipes', {
+        method: recipeId ? 'PUT' : 'POST',
+        body,
+      })
+      setMine((current) => (recipeId ? current.map((r) => (r.recipeId === recipeId ? recipe : r)) : [...current, recipe]))
+      return { ok: true, recipe }
+    } catch (failed) {
+      return { ok: false, message: problemsFrom(failed).join(' ') }
+    }
+  }
+
+  // resolves to an error message if it couldn't delete
+  async function deleteRecipe(recipeId: string): Promise<string | undefined> {
+    if (hasBackend) {
+      try {
+        await api(`/api/recipes/${recipeId}`, { method: 'DELETE' })
+      } catch (failed) {
+        return problemsFrom(failed).join(' ')
+      }
+    }
     setMine((current) => current.filter((r) => r.recipeId !== recipeId))
+    return undefined
   }
 
   const sortedMine = [...mine].sort((a, b) => a.name.localeCompare(b.name))
 
-  return { builtIn, mine: sortedMine, saveRecipe, deleteRecipe }
+  return { builtIn: builtInList, mine: sortedMine, loading, error, saveRecipe, deleteRecipe }
 }
