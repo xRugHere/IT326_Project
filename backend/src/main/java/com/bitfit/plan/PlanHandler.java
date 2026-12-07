@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.bitfit.account.AccountService;
 import com.bitfit.auth.AuthenticatedUser;
 import com.bitfit.auth.TokenVerifier;
+import com.bitfit.model.FitnessGoal;
 import com.bitfit.model.WeeklyPlan;
 import com.bitfit.model.Workout;
 import com.bitfit.model.WorkoutLog;
@@ -40,6 +41,20 @@ public class PlanHandler {
 
     public WeeklyPlan setDayWorkout(String authorizationHeader, String day, Workout workout) {
         return service.setDayWorkout(accountId(authorizationHeader), parseDay(day), workout);
+    }
+
+    public WeeklyPlan setGoal(String authorizationHeader, SetGoalRequest request) {
+        String accountId = accountId(authorizationHeader);
+        if (request == null) {
+            throw badRequest("A goal is required");
+        }
+        LocalDate date = request.date() == null || request.date().isBlank() ? null : parseDate(request.date(), "date");
+        return service.setGoal(accountId, parseGoal(request.goal()), date);
+    }
+
+    public WeeklyPlan createPlan(String authorizationHeader, String date) {
+        String accountId = accountId(authorizationHeader);
+        return service.createPlan(accountId, date == null || date.isBlank() ? null : parseDate(date, "date"));
     }
 
     public WeeklyPlan clearDay(String authorizationHeader, String day) {
@@ -76,6 +91,14 @@ public class PlanHandler {
             return DayOfWeek.valueOf(day.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException | NullPointerException e) {
             throw badRequest("Day must be MONDAY through SUNDAY");
+        }
+    }
+
+    static FitnessGoal parseGoal(String goal) {
+        try {
+            return FitnessGoal.valueOf(goal.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw badRequest("Goal must be LOSE_WEIGHT, GAIN_WEIGHT, MAINTAIN_WEIGHT or BUILD_MUSCLE");
         }
     }
 

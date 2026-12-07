@@ -3,6 +3,7 @@ package com.bitfit.plan;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.bitfit.model.weightedExercise;
 import com.bitfit.model.ExerciseSet;
+import com.bitfit.model.FitnessGoal;
 import com.bitfit.model.WeeklyPlan;
 import com.bitfit.model.Workout;
 import com.bitfit.model.WorkoutLog;
@@ -30,6 +32,7 @@ public class PlanService {
     static final int MAX_SETS = 30;
     static final int MAX_REPS = 1000;
     static final double MAX_WEIGHT_LBS = 2000;
+    static final int MAX_REST_SECONDS = 600;
 
     private final PlanRepository repository;
     private final Clock clock;
@@ -56,6 +59,44 @@ public class PlanService {
         WeeklyPlan plan = getPlan(accountId);
         plan.getWorkoutPlan().setDay(day, cleaned);
         return touchAndSave(plan);
+    }
+
+    /**
+     * Picks the goal for the week that date is in (SRS 3.1.24). Picking again the same week
+     * replaces it, earlier weeks stay the same. date can be null to use today.
+     */
+    public WeeklyPlan setGoal(String accountId, FitnessGoal goal, LocalDate date) {
+        if (goal == null) {
+            throw badRequest("Pick a goal");
+        }
+        WeeklyPlan plan = getPlan(accountId);
+        plan.getWorkoutPlan().setGoalForWeek(weekStart(date), goal);
+        return touchAndSave(plan);
+    }
+
+    /** The goal for the week that date is in, or null if the user hasn't picked one yet. */
+    public FitnessGoal getGoal(String accountId, LocalDate date) {
+        return getPlan(accountId).getWorkoutPlan().goalForWeek(weekStart(date));
+    }
+
+    /**
+     * Fills the week with the starter plan for this week's goal (SRS 3.1.11). Replaces every
+     * planned day, so the frontend asks the user first if they already have days planned.
+     */
+    public WeeklyPlan createPlan(String accountId, LocalDate date) {
+        FitnessGoal goal = getGoal(accountId, date);
+        if (goal == null) {
+            throw badRequest("Set this week's goal first, the plan is built from it");
+        }
+        WeeklyPlan plan = getPlan(accountId);
+        plan.getWorkoutPlan().setDays(PlanTemplates.forGoal(goal));
+        return touchAndSave(plan);
+    }
+
+    // weeks run monday to sunday, same as the frontend
+    LocalDate weekStart(LocalDate date) {
+        LocalDate day = date == null ? LocalDate.now(clock) : date;
+        return day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
     /** Makes a day of the week a rest day. */
@@ -129,6 +170,11 @@ public class PlanService {
             if (cleanedExercise.getName() != null) {
                 label = cleanedExercise.getName();
             }
+
+            if (exercise.getRestSeconds() < 0 || exercise.getRestSeconds() > MAX_REST_SECONDS) {
+                problems.add(label + ": rest must be 0-" + MAX_REST_SECONDS + " seconds");
+            }
+            cleanedExercise.setRestSeconds(exercise.getRestSeconds());
 
             List<ExerciseSet> sets = exercise.getSets() == null ? List.of() : exercise.getSets();
             if (sets.isEmpty()) {

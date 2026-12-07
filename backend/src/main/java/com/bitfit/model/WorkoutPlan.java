@@ -1,6 +1,7 @@
 package com.bitfit.model;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -14,6 +15,9 @@ public class WorkoutPlan {
 
     private FitnessGoal goal;
     private Map<String, Workout> days = new HashMap<>();
+    // goal picked for each week (SRS 3.1.24), keyed by that week's Monday like "2026-11-30".
+    // past weeks are kept so progress can show what the goal was
+    private Map<String, FitnessGoal> goalsByWeek = new HashMap<>();
 
     public WorkoutPlan() {
     }
@@ -36,6 +40,20 @@ public class WorkoutPlan {
     public Workout workoutFor(DayOfWeek day) {
         return days.get(day.name());
     }
+
+    /** Sets the goal for the week that starts on this Monday, and makes it the current goal. */
+    public void setGoalForWeek(LocalDate monday, FitnessGoal goal) {
+        goalsByWeek.put(monday.toString(), goal);
+        this.goal = goal;
+    }
+
+    /** The goal for the week that starts on this Monday, or null if none was picked. */
+    public FitnessGoal goalForWeek(LocalDate monday) {
+        return goalsByWeek.get(monday.toString());
+    }
+
+    public Map<String, FitnessGoal> getGoalsByWeek() { return goalsByWeek; }
+    public void setGoalsByWeek(Map<String, FitnessGoal> goalsByWeek) { this.goalsByWeek = goalsByWeek; }
 
     public FitnessGoal getGoal() { return goal; }
     public void setGoal(FitnessGoal goal) { this.goal = goal; }

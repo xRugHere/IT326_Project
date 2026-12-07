@@ -17,7 +17,7 @@ type View =
   | { kind: 'createPlan'; goal: FitnessGoal }
 
 function WorkoutsTab() {
-  const { plan, logs, goal, lastGoal, setDayWorkout, replacePlan, clearDay, saveLog, latestLogs, setGoal } =
+  const { plan, logs, goal, lastGoal, loading, error, setDayWorkout, replacePlan, clearDay, saveLog, latestLogs, setGoal } =
     useWeeklyPlan()
   const [view, setView] = useState<View>({ kind: 'week' })
   const [message, setMessage] = useState('')
@@ -120,6 +120,10 @@ function WorkoutsTab() {
     )
   }
 
+  if (loading) {
+    return <p role="status">Loading your workouts...</p>
+  }
+
   const history = latestLogs(5)
 
   return (
@@ -158,6 +162,7 @@ function WorkoutsTab() {
       </div>
 
       {message && <p role="status">{message}</p>}
+      {error && <p className="px-error">{error}</p>}
 
       <WeekView
         plan={plan}

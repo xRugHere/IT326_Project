@@ -6,6 +6,7 @@ public abstract class abstractExercise<T>{
 
     private String name;
     private int timeMins;
+    private int restSeconds;   // rest between sets
     private List<T> sets = new ArrayList<>();
 
     //getters and setters 
@@ -15,6 +16,10 @@ public abstract class abstractExercise<T>{
     //return time
     public int getTime(){return this.timeMins;};
     public void setTime(int timeMins){this.timeMins = timeMins;};
+
+    //rest between sets in seconds
+    public int getRestSeconds(){return this.restSeconds;};
+    public void setRestSeconds(int restSeconds){this.restSeconds = restSeconds;};
 
     // get set List
     public List<T> getSets(){return this.sets;};
