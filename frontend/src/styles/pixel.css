@@ -309,6 +309,11 @@ img {
   flex: 1;
 }
 
+.day-card-detail {
+  display: block;
+  color: #555555;
+}
+
 .exercise-card {
   margin: 0;
   border: 1px solid #999999;
