@@ -22,7 +22,12 @@ export type ChallengesOverview = {
   active: Challenge[]
   incoming: Challenge[]
   recent: Challenge[]
+  stats: ChallengeStats
 }
+
+// all time totals for the progress page. finished/missed = ones sent to you that you did or ran out of time on,
+// pointsEarned = from the ones you finished, friendsFinished = ones you sent that your friend did
+export type ChallengeStats = { finished: number; missed: number; pointsEarned: number; friendsFinished: number }
 
 // what every challenge action sends back
 export type ChallengeResult = { message: string; challenges: ChallengesOverview }

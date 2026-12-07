@@ -194,6 +194,26 @@ class ChallengeServiceTest {
     }
 
     @Test
+    void statsCountEverythingNotJustTheRecentFew() {
+        for (int i = 0; i < ChallengeService.RECENT_LIMIT + 1; i++) { // more than recent keeps
+            String id = challenges.send(fresh(ana), ben.getAccountId(), "task " + i, 1, 10).challenges().sent().get(0).challengeId();
+            challenges.accept(fresh(ben), id);
+            challenges.complete(fresh(ben), id);
+        }
+        String late = send();
+        challenges.accept(fresh(ben), late);
+        clock.advance(3 * DAY + 1);
+
+        ChallengeService.ChallengeStats bens = challenges.overview(fresh(ben)).stats();
+        assertEquals(6, bens.finished());
+        assertEquals(1, bens.missed());
+        assertEquals(60, bens.pointsEarned());
+        assertEquals(0, bens.friendsFinished());
+        assertEquals(6, challenges.overview(fresh(ana)).stats().friendsFinished());
+        assertEquals(0, challenges.overview(fresh(ana)).stats().finished());
+    }
+
+    @Test
     void challengesWithDeletedAccountsAreSkipped() {
         send();
         accounts.deleteById(ana.getAccountId());

@@ -6,7 +6,13 @@ import type { Challenge, ChallengeResult, ChallengesOverview, NewChallenge } fro
 // sends back a message plus the whole challenges page, so the screen just swaps it in.
 // without a backend (no VITE_API_URL) there's nobody to challenge, so available is false
 
-const EMPTY: ChallengesOverview = { sent: [], active: [], incoming: [], recent: [] }
+const EMPTY: ChallengesOverview = {
+  sent: [],
+  active: [],
+  incoming: [],
+  recent: [],
+  stats: { finished: 0, missed: 0, pointsEarned: 0, friendsFinished: 0 },
+}
 
 export type ActionResult = { ok: boolean; message: string }
 

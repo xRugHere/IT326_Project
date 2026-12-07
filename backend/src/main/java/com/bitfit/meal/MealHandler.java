@@ -1,8 +1,10 @@
 package com.bitfit.meal;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -11,6 +13,10 @@ import org.springframework.web.server.ResponseStatusException;
 import com.bitfit.account.AccountService;
 import com.bitfit.auth.AuthenticatedUser;
 import com.bitfit.auth.TokenVerifier;
+import com.bitfit.meal.MealPlanService.GenerateRequest;
+import com.bitfit.meal.MealPlanService.MealPlanView;
+import com.bitfit.meal.MealPlanService.PlanMealRequest;
+import com.bitfit.meal.MealPlanService.ReplacePlanRequest;
 import com.bitfit.meal.MealService.MealSuggestions;
 import com.bitfit.meal.MealService.SuggestMealsRequest;
 import com.bitfit.meal.RecipeService.RecipeRequest;
@@ -20,7 +26,7 @@ import com.bitfit.model.Food;
 import com.bitfit.model.Recipe;
 
 /**
- * HANDLER layer for foods, recipes and suggestions: works out who's asking from their login token,
+ * HANDLER layer for foods, recipes, suggestions and the weekly meal plan: works out who's asking from their login token,
  * checks the simple stuff (limits, counts), and turns recipes into RecipeViews (recipe + added up macros).
  * same sign in check PlanHandler does: read "Authorization: Bearer <token>", verify it, load the account
  */
@@ -37,12 +43,15 @@ public class MealHandler {
 
     private final RecipeService recipes;
     private final MealService meals;
+    private final MealPlanService mealPlans;
     private final AccountService accountService;
     private final TokenVerifier tokenVerifier;
 
-    public MealHandler(RecipeService recipes, MealService meals, AccountService accountService, TokenVerifier tokenVerifier) {
+    public MealHandler(RecipeService recipes, MealService meals, MealPlanService mealPlans, AccountService accountService,
+                       TokenVerifier tokenVerifier) {
         this.recipes = recipes;
         this.meals = meals;
+        this.mealPlans = mealPlans;
         this.accountService = accountService;
         this.tokenVerifier = tokenVerifier;
     }
@@ -121,6 +130,80 @@ public class MealHandler {
         }
 
         return meals.suggestMeals(account, text, mealType, maxCalories, count);
+    }
+
+    // ---- weekly meal plan ----
+
+    public MealPlanView getMealPlan(String authorizationHeader) {
+        return mealPlans.getPlan(account(authorizationHeader));
+    }
+
+    public MealPlanView planMeal(String authorizationHeader, String day, String meal, PlanMealRequest request) {
+        Account account = account(authorizationHeader);
+        String checkedDay = checkDay(day);
+        String checkedMeal = checkMeal(meal);
+        if (request == null || request.recipeId() == null || request.recipeId().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick a recipe to add");
+        }
+        return mealPlans.planMeal(account, checkedDay, checkedMeal, request.recipeId().trim());
+    }
+
+    public MealPlanView clearMeal(String authorizationHeader, String day, String meal) {
+        Account account = account(authorizationHeader);
+        return mealPlans.clearMeal(account, checkDay(day), checkMeal(meal));
+    }
+
+    public MealPlanView replaceMealPlan(String authorizationHeader, ReplacePlanRequest request) {
+        Account account = account(authorizationHeader);
+        if (request == null || request.days() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Send the week's meals");
+        }
+        // day and meal names get tidied up here so the service only ever sees MONDAY / breakfast
+        Map<String, Map<String, String>> days = new LinkedHashMap<>();
+        request.days().forEach((day, dayMeals) -> {
+            Map<String, String> checked = new LinkedHashMap<>();
+            if (dayMeals != null) {
+                dayMeals.forEach((meal, recipeId) -> checked.put(checkMeal(meal), recipeId));
+            }
+            days.put(checkDay(day), checked);
+        });
+        return mealPlans.replacePlan(account, days);
+    }
+
+    public MealPlanView generateMealPlan(String authorizationHeader, GenerateRequest request) {
+        Account account = account(authorizationHeader);
+        GenerateRequest body = request == null ? new GenerateRequest(null, null, null) : request;
+        List<String> problems = new ArrayList<>();
+        String text = body.request() == null ? "" : body.request().trim();
+        if (text.length() > MAX_REQUEST_LENGTH) {
+            problems.add("Request must be at most " + MAX_REQUEST_LENGTH + " characters");
+        }
+        Integer maxCalories = body.maxCalories();
+        if (maxCalories != null && (maxCalories < MIN_CALORIES || maxCalories > MAX_CALORIES)) {
+            problems.add("Max calories must be " + MIN_CALORIES + "-" + MAX_CALORIES);
+        }
+        if (!problems.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.join("; ", problems));
+        }
+        return mealPlans.generate(account, text, maxCalories, Boolean.TRUE.equals(body.includeSnacks()));
+    }
+
+    // "monday" -> "MONDAY"
+    private static String checkDay(String day) {
+        String upper = day == null ? "" : day.trim().toUpperCase(Locale.ROOT);
+        if (!MealPlanService.DAYS.contains(upper)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Day must be MONDAY-SUNDAY");
+        }
+        return upper;
+    }
+
+    // "Lunch" -> "lunch"
+    private static String checkMeal(String meal) {
+        String lower = meal == null ? "" : meal.trim().toLowerCase(Locale.ROOT);
+        if (!MealPlanService.MEALS.contains(lower)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Meal must be breakfast, lunch, dinner or snack");
+        }
+        return lower;
     }
 
     // ---- who's asking ----

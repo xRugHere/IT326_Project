@@ -124,8 +124,7 @@ public class MealService {
         return new MealSuggestions(chosen, pickedByAi);
     }
 
-    // TODO: addRecipeToPlan(accountId, recipeId) -> RecipeService.getRecipe(accountId, recipeId).toMeal(...) and add it to the
-    //       WeeklyPlan's MealPlan. needs a small addMeal method in PlanService so this doesn't touch the plan repo directly
+    // adding a picked recipe to someone's week is MealPlanService.planMeal
 
     /** steps 1 and 2: everything the user can eat, best matches first, at most SHORTLIST_SIZE */
     List<Recipe> shortlist(Account account, String userRequest, String mealType, Integer maxCalories) {

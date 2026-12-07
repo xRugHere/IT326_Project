@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { hasBackend, problemsFrom } from '../../api'
 import PixelButton from '../pixel/PixelButton'
 import Macros from './Macros'
-import { SUGGEST_LIMITS, checkRequest } from '../../meals/suggest'
+import { SUGGEST_LIMITS, checkRequest, preferenceSummary } from '../../meals/suggest'
 import type { MealSuggestions, SuggestMealsRequest } from '../../meals/suggest'
 import { MEAL_TYPES } from '../../meals/types'
 import type { MealType, Recipe } from '../../meals/types'
 import { useMealSuggestions } from '../../meals/useMealSuggestions'
+import { slotLabel } from '../../meals/mealPlan'
+import { DAYS, dayLabel } from '../../workouts/types'
+import type { Day } from '../../workouts/types'
 
 export type SuggestForm = { request: string; mealType: MealType | null; count: number; maxCalories: string }
 
@@ -26,26 +29,37 @@ type SuggestMealsProps = {
   onBack: () => void
   onView: (recipe: Recipe) => void
   onCopy: (recipe: Recipe) => void
+  // puts the recipe on the meal plan, sends back a message if it didn't work
+  onAddToPlan: (recipe: Recipe, day: Day, meal: MealType) => Promise<string | undefined>
+  // opened from an empty spot on the meal plan, so every card adds straight to it
+  target?: { day: Day; meal: MealType }
 }
 
-function SuggestMeals({ recipes, state, onChange, onBack, onView, onCopy }: SuggestMealsProps) {
+function SuggestMeals({ recipes, state, onChange, onBack, onView, onCopy, onAddToPlan, target }: SuggestMealsProps) {
   const { preferences, suggest } = useMealSuggestions(recipes)
   const [loading, setLoading] = useState(false)
   const [problems, setProblems] = useState<string[]>([])
+  const [picking, setPicking] = useState<string | null>(null) // recipe whose day picker is open
+  const [status, setStatus] = useState('')
+  const [adding, setAdding] = useState(false)
   const { form, result } = state
 
   const setForm = (change: Partial<SuggestForm>) => onChange({ ...state, form: { ...form, ...change } })
 
-  // what the profile says, so it's clear why some recipes never show up
-  const avoiding = [...preferences.allergies, ...preferences.dislikedFoods]
-  const summary = [
-    avoiding.length > 0 && `AVOIDING ${avoiding.join(', ')}`,
-    preferences.dietaryRestrictions.length > 0 && `DIET: ${preferences.dietaryRestrictions.join(', ')}`,
-    preferences.favoriteFoods.length > 0 && `FAVORITES: ${preferences.favoriteFoods.join(', ')}`,
-  ].filter(Boolean)
+  const summary = preferenceSummary(preferences)
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
+  async function addToPlan(recipe: Recipe, day: Day, meal: MealType) {
+    if (adding) return
+    setAdding(true)
+    const failed = await onAddToPlan(recipe, day, meal)
+    setAdding(false)
+    setPicking(null)
+    setStatus(failed ?? `Added ${recipe.name} to ${slotLabel(day, meal)}.`)
+  }
+
+  async function handleSubmit(e?: FormEvent) {
+    e?.preventDefault()
+    setStatus('')
     const request: SuggestMealsRequest = {
       request: form.request.trim(),
       mealType: form.mealType,
@@ -66,10 +80,20 @@ function SuggestMeals({ recipes, state, onChange, onBack, onView, onCopy }: Sugg
     }
   }
 
+  // opened from an empty spot on the plan: show some picks right away (not again when coming back from a
+  // recipe, the results are still there). the ref stops it running twice in dev
+  const autoRan = useRef(false)
+  useEffect(() => {
+    if (target && !result && !autoRan.current) {
+      autoRan.current = true
+      handleSubmit()
+    }
+  }, [])
+
   return (
     <div className="recipe-builder suggest-meals">
       <div className="workouts-toolbar">
-        <h2>SUGGEST MEALS</h2>
+        <h2>{target ? `PICK ${slotLabel(target.day, target.meal).toUpperCase()}` : 'SUGGEST MEALS'}</h2>
         <PixelButton label="BACK" onClick={onBack} />
       </div>
 
@@ -160,6 +184,8 @@ function SuggestMeals({ recipes, state, onChange, onBack, onView, onCopy }: Sugg
             </p>
           )}
 
+          {status && <p role="status">{status}</p>}
+
           {result.suggestions.length === 0 ? (
             <p>Nothing fits your preferences. Try another meal type or a higher calorie limit.</p>
           ) : (
@@ -176,7 +202,28 @@ function SuggestMeals({ recipes, state, onChange, onBack, onView, onCopy }: Sugg
                     <Macros nutrition={perServing} compact />
                   </small>
                   {reason && <p className="suggest-reason">"{reason}"</p>}
+                  {picking === recipe.recipeId && (
+                    <div className="px-field">
+                      <small>ADD TO WHICH DAY? (AS {recipe.mealType.toUpperCase()})</small>
+                      <div className="toggle-row" role="group" aria-label="Day">
+                        {DAYS.map((day) => (
+                          <PixelButton key={day} label={dayLabel(day)} onClick={() => addToPlan(recipe, day, recipe.mealType)} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div className="friend-actions">
+                    {target ? (
+                      <PixelButton
+                        label={adding ? 'ADDING...' : 'ADD TO PLAN'}
+                        variant="primary"
+                        onClick={() => addToPlan(recipe, target.day, target.meal)}
+                      />
+                    ) : picking === recipe.recipeId ? (
+                      <PixelButton label="NEVER MIND" onClick={() => setPicking(null)} />
+                    ) : (
+                      <PixelButton label="ADD TO PLAN" variant="primary" onClick={() => setPicking(recipe.recipeId)} />
+                    )}
                     <PixelButton label="VIEW" onClick={() => onView(recipe)} />
                     {recipe.ownerAccountId === null && <PixelButton label="COPY" onClick={() => onCopy(recipe)} />}
                   </div>
