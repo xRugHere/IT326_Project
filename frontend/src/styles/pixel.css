@@ -426,6 +426,21 @@ img {
   background: #dddddd;
 }
 
+/* week preview on the create plan screen */
+.create-plan-preview {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.create-plan-preview strong {
+  display: inline-block;
+  width: 48px;
+}
+
 /* friends tab */
 .friends-tab {
   flex: 1;

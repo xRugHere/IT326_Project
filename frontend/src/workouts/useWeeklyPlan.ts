@@ -75,6 +75,11 @@ export function useWeeklyPlan() {
     setPlan((current) => ({ days: { ...current.days, [day]: workout } }))
   }
 
+  // swaps the whole week at once, used by Create Workout Plan
+  function replacePlan(next: WorkoutPlan) {
+    setPlan(next)
+  }
+
   function clearDay(day: Day) {
     setPlan((current) => {
       const days = { ...current.days }
@@ -98,5 +103,5 @@ export function useWeeklyPlan() {
       .slice(0, count)
   }
 
-  return { plan, logs, goal, lastGoal, goalHistory, setDayWorkout, clearDay, saveLog, latestLogs, setGoal }
+  return { plan, logs, goal, lastGoal, goalHistory, setDayWorkout, replacePlan, clearDay, saveLog, latestLogs, setGoal }
 }
