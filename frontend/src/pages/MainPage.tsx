@@ -4,9 +4,9 @@ import PixelPanel from '../components/pixel/PixelPanel'
 import FriendsTab from '../components/friends/FriendsTab'
 import ProfileTab from '../components/profile/ProfileTab'
 import WorkoutsTab from '../components/workouts/WorkoutsTab'
-import examplePicture from '../../assets/images/Rank1.png'
-import examplePicture2 from '../../assets/images/demon mode.png'
-import { useProfile } from '../profile/useProfile'
+//import examplePicture from '../../assets/images/Rank1.png'
+//import examplePicture2 from '../../assets/images/demon mode.png'
+//import { useProfile } from '../profile/useProfile'
 
 
 
@@ -15,7 +15,7 @@ import { useProfile } from '../profile/useProfile'
 function MainPage() {
   const [active, setActive] = useState(navTabs[0].id)
   const activeTab = navTabs.find((tab) => tab.id === active) ?? navTabs[0]
-  const { profile } = useProfile()
+  //const { profile } = useProfile()
 
   return (
     <div className="main-page">
@@ -32,13 +32,7 @@ function MainPage() {
             <ProfileTab />
           ) : (
             <div className="content-placeholder">
-              <img src={profile.profilePicture ?? examplePicture} alt={`${profile.username}'s profile picture`} />
-              <img src={profile.profilePicture ?? examplePicture2} alt={`${profile.username}'s profile picture`} />
-            <div>
-              <p className = "px-panel" >
-                { profile.totalPoints }
-              </p>
-            </div>
+             <p>MAIN PAGE CONTENT</p>
             </div>
           )}
         </PixelPanel>
