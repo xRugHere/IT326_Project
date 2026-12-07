@@ -2,6 +2,7 @@ package com.bitfit.model;
 
 /** One food in a meal with its nutrition facts, for example 6 oz of chicken breast. */
 public class FoodItem {
+    private String foodId;    // which Food in the foods catalog this came from, null if typed in by hand
 
     private String name;
     private double amount;
@@ -23,6 +24,9 @@ public class FoodItem {
         this.carbs = carbs;
         this.fat = fat;
     }
+
+    public String getFoodId() { return foodId; }
+    public void setFoodId(String foodId) { this.foodId = foodId; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

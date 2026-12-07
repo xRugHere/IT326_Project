@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "copy-meal-data": "node scripts/copy-meal-data.mjs"
   },
   "dependencies": {
     "firebase": "^13.0.0",

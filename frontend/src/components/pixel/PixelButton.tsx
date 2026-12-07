@@ -35,7 +35,8 @@ function PixelButton({ label, asset, variant = 'idle', active = false, type = 'b
   }
 
   return (
-    <button type={type} className={`px-btn px-btn--${variant}`} onClick={onClick}>
+    // active ones (selected nav tab, login/signup toggle) stay pushed in
+    <button type={type} className={`px-btn px-btn--${variant}${active ? ' px-btn--pressed' : ''}`} onClick={onClick}>
       {label}
     </button>
   )

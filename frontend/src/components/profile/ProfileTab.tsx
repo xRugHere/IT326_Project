@@ -67,37 +67,41 @@ function ProfileTab() {
 
   return (
     <div className="profile-tab">
+      {/* centered header: big picture up top, name right under it, then counts, bio and the edit button */}
       <header className="profile-header">
         <div className="profile-avatar">
           <img src={profile.profilePicture ?? examplePicture} alt={`${profile.username}'s profile picture`} />
         </div>
 
-        <div className="profile-summary">
-          <div className="profile-name-row">
-            <h2>{profile.username}</h2>
-            <PixelButton
-              label="EDIT PROFILE"
-              onClick={() => {
-                setMessage('')
-                setEditing(true)
-              }}
-            />
-          </div>
+        <h2 className="profile-username">{profile.username}</h2>
+        <p className="profile-rank">RANK: {profile.rank.toUpperCase()}</p>
 
-          <ul className="profile-counts">
-            <li>
-              <strong>{stats.totalWorkouts}</strong> WORKOUTS
-            </li>
-            <li>
-              <strong>{friends.length}</strong> FRIENDS
-            </li>
-            <li>
-              <strong>{profile.totalPoints}</strong> POINTS
-            </li>
-          </ul>
+        {/* number on top, label under it, like instagram's posts/followers/following */}
+        <ul className="profile-counts">
+          <li>
+            <strong>{stats.totalWorkouts}</strong>
+            <small>WORKOUTS</small>
+          </li>
+          <li>
+            <strong>{friends.length}</strong>
+            <small>FRIENDS</small>
+          </li>
+          <li>
+            <strong>{profile.totalPoints}</strong>
+            <small>POINTS</small>
+          </li>
+        </ul>
 
-          <p className="profile-rank">RANK: {profile.rank.toUpperCase()}</p>
-          {profile.bio ? <p className="profile-bio">{profile.bio}</p> : <p className="profile-muted">No bio yet.</p>}
+        {profile.bio ? <p className="profile-bio">{profile.bio}</p> : <p className="profile-muted">No bio yet.</p>}
+
+        <div className="profile-edit">
+          <PixelButton
+            label="EDIT PROFILE"
+            onClick={() => {
+              setMessage('')
+              setEditing(true)
+            }}
+          />
         </div>
       </header>
 

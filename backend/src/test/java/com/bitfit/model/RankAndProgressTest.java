@@ -46,7 +46,7 @@ class RankAndProgressTest {
 
         Rank demon = Rank.forPoints(3000);
         assertEquals(3000, demon.getMinPoints());
-        assertEquals(Rank.NO_MAX, demon.getMaxPoints());          // no top end
+        assertEquals(Integer.MAX_VALUE, demon.getMaxPoints());          // no top end
         assertTrue(demon.outranks(Rank.forPoints(2999)));
         assertFalse(Rank.forPoints(5000).outranks(demon));        // all Demons are the same rank
 
