@@ -8,6 +8,7 @@ public class Challenge {
     private String senderId;
     private String recipientId;
     private String workoutId;
+    private String description;     // what they have to do, typed by the sender, e.g. "50 push-ups"
     private long deadline;          // milliseconds since 1970 (UTC)
     private ChallengeStatus status = ChallengeStatus.PENDING;
     private int pointValue;
@@ -105,6 +106,9 @@ public class Challenge {
 
     public String getWorkoutId() { return workoutId; }
     public void setWorkoutId(String workoutId) { this.workoutId = workoutId; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
     public long getDeadline() { return deadline; }
     public void setDeadline(long deadline) { this.deadline = deadline; }

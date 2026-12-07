@@ -14,7 +14,7 @@ const POST_COUNT = 9
 function ProfileTab() {
   const { profile, loading, error, needsSetup, updateProfile, createAccount } = useProfile()
   const { plan, logs, latestLogs } = useWeeklyPlan()
-  const { friends, myFriendCode } = useFriends()
+  const { friends, myTag } = useFriends()
   const [editing, setEditing] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -71,7 +71,7 @@ function ProfileTab() {
     { label: 'AGE', value: profile.age?.toString() },
     { label: 'HEIGHT', value: profile.heightInches ? formatHeight(profile.heightInches) : undefined },
     { label: 'WEIGHT', value: profile.weightLbs ? `${profile.weightLbs} LBS` : undefined },
-    { label: 'FRIEND CODE', value: myFriendCode },
+    { label: 'FRIEND TAG', value: myTag || undefined },
     { label: 'MEMBER SINCE', value: memberSince },
   ]
 

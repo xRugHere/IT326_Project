@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import LoginBox from '../components/LoginBox'
 import PixelArt from '../components/pixel/PixelArt'
 
@@ -11,8 +10,6 @@ function LoginPage() {
       </div>
 
       <LoginBox />
-
-      <Link to="/main" className="dev-link">SKIP TO MAIN PAGE</Link>
     </main>
   )
 }

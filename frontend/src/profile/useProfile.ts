@@ -13,8 +13,21 @@ import type { Profile } from './types'
 
 const PROFILE_KEY = 'bitfit.profile'
 
-// what GET /api/accounts/me sends, Profile is just the part the pages use
+// what GET /api/accounts/me sends, Profile is just the part the pages use. the backend sends null
+// for things nobody's filled in yet (bio on a new account), so it goes through fromAccount first
 type AccountResponse = Profile & { accountId: string }
+
+// swaps the backend's nulls for the blanks the pages expect, e.g. bio null -> ''
+function fromAccount(account: AccountResponse): Profile {
+  return {
+    ...account,
+    bio: account.bio ?? '',
+    allergies: account.allergies ?? [],
+    dislikedFoods: account.dislikedFoods ?? [],
+    favoriteFoods: account.favoriteFoods ?? [],
+    dietaryRestrictions: account.dietaryRestrictions ?? [],
+  }
+}
 
 type ProfileState = { profile: Profile; accountId: string | null; loading: boolean; error: string; needsSetup: boolean }
 
@@ -104,7 +117,7 @@ async function loadAccount() {
   setState({ loading: true, error: '', needsSetup: false })
   try {
     const account = await api<AccountResponse>('/api/accounts/me')
-    setState({ profile: account, accountId: account.accountId, loading: false })
+    setState({ profile: fromAccount(account), accountId: account.accountId, loading: false })
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       // first time signing in, the profile tab asks for what the account needs
@@ -120,7 +133,7 @@ async function loadAccount() {
 async function createAccount(fields: NewAccount): Promise<string | undefined> {
   try {
     const account = await api<AccountResponse>('/api/accounts', { method: 'POST', body: fields })
-    setState({ profile: account, accountId: account.accountId, needsSetup: false, error: '' })
+    setState({ profile: fromAccount(account), accountId: account.accountId, needsSetup: false, error: '' })
     return undefined
   } catch (error) {
     return problemsFrom(error).join('; ')
@@ -139,7 +152,7 @@ async function updateProfile(changes: Partial<Profile>): Promise<string | undefi
   if (!accountId) return 'Your account is still loading, try again in a second'
   try {
     const account = await api<AccountResponse>(`/api/accounts/${accountId}`, { method: 'PATCH', body: changes })
-    setState({ profile: account })
+    setState({ profile: fromAccount(account) })
     return undefined
   } catch (error) {
     return problemsFrom(error).join(' ')
