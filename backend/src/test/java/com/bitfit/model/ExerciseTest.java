@@ -1,13 +1,17 @@
 package com.bitfit.model;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 public class ExerciseTest {
     weightedExercise wE;
     weightlessExercise wLE;
     //sets up by making a new exercise of both concrete types
-    @Before
+    @BeforeEach
     public void setUp(){
-        weightedExercise wE = new weightedExercise("Deadlift");
-        weightlessExercise wLE = new weightlessExercise("pushup");
+        wE = new weightedExercise("Deadlift");
+        wLE = new weightlessExercise("pushup");
     }
     //adds a Set to the list of sets for an Exercise
     @Test
@@ -31,7 +35,7 @@ public class ExerciseTest {
 
     }
     //deletes the Excerise concrete objects and cleans memory
-    @After
+    @AfterEach
     public void cleanUp(){
     
 

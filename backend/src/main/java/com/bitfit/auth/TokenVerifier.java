@@ -7,6 +7,6 @@ package com.bitfit.auth;
  */
 public interface TokenVerifier {
 
-    /** Returns the user for a valid token, or throws UnauthorizedException. */
+    /** Returns the user for a valid token, or throws a 401 ResponseStatusException. */
     AuthenticatedUser verify(String token);
 }

@@ -8,12 +8,12 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.bitfit.auth.AuthenticatedUser;
 import com.bitfit.auth.TokenVerifier;
-import com.bitfit.exception.BadRequestException;
-import com.bitfit.exception.UnauthorizedException;
 import com.bitfit.model.Account;
 import com.bitfit.model.Progress;
 import com.bitfit.model.Rank;
@@ -49,7 +49,7 @@ public class AccountHandler {
     public AccountResponse createAccount(String authorizationHeader, CreateAccountRequest request) {
         AuthenticatedUser user = authenticate(authorizationHeader);
         if (request == null) {
-            throw new BadRequestException("Request body is required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
         }
         List<String> problems = new ArrayList<>();
         String username = checkUsername(request.username(), true, problems);
@@ -84,7 +84,7 @@ public class AccountHandler {
         AuthenticatedUser user = authenticate(authorizationHeader);
         Matcher match = tag == null ? null : TAG.matcher(tag.trim());
         if (match == null || !match.matches() || match.group(2).equals("0000")) {
-            throw new BadRequestException("Enter a friend tag like Marcos#0001");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a friend tag like Marcos#0001");
         }
         return toResponseFor(service.getAccountByTag(match.group(1), match.group(2)), user);
     }
@@ -92,7 +92,7 @@ public class AccountHandler {
     public AccountResponse updateAccount(String authorizationHeader, String accountId, UpdateAccountRequest request) {
         AuthenticatedUser user = authenticate(authorizationHeader);
         if (request == null) {
-            throw new BadRequestException("Request body is required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
         }
         List<String> problems = new ArrayList<>();
         String username = checkUsername(request.username(), false, problems);
@@ -101,11 +101,14 @@ public class AccountHandler {
         checkWeight(request.weightLbs(), false, problems);
         String bio = checkBio(request.bio(), problems);
         String picture = checkPicture(request.profilePicture(), problems);
+        List<String> allergies = cleanList(request.allergies(), "Allergies", problems);
+        List<String> disliked = cleanList(request.dislikedFoods(), "Disliked foods", problems);
+        List<String> favorite = cleanList(request.favoriteFoods(), "Favorite foods", problems);
         List<String> restrictions = cleanList(request.dietaryRestrictions(), "Dietary restrictions", problems);
         throwIfAny(problems);
 
         AccountUpdate update = new AccountUpdate(username, picture, bio, request.age(), request.heightInches(),
-                request.weightLbs(), restrictions);
+                request.weightLbs(), allergies, disliked, favorite, restrictions);
         return toResponse(service.updateAccount(user.uid(), accountId, update));
     }
 
@@ -117,11 +120,11 @@ public class AccountHandler {
     /** Reads "Authorization: Bearer <Firebase ID token>" and returns the verified user. */
     AuthenticatedUser authenticate(String authorizationHeader) {
         if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
-            throw new UnauthorizedException("Sign in first");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in first");
         }
         String token = authorizationHeader.substring("Bearer ".length()).trim();
         if (token.isEmpty()) {
-            throw new UnauthorizedException("Sign in first");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in first");
         }
         return tokenVerifier.verify(token);
     }
@@ -139,6 +142,9 @@ public class AccountHandler {
                 account.getAge(),
                 account.getHeightInches(),
                 account.getWeightLbs(),
+                List.copyOf(account.getAllergies()),
+                List.copyOf(account.getDislikedFoods()),
+                List.copyOf(account.getFavoriteFoods()),
                 List.copyOf(account.getDietaryRestrictions()),
                 progress.getTotalPoints(),
                 rank.displayName(),
@@ -155,7 +161,7 @@ public class AccountHandler {
             return r;
         }
         return new AccountResponse(r.accountId(), r.username(), null, r.friendCode(), r.profilePicture(), r.bio(),
-                r.age(), r.heightInches(), r.weightLbs(),
+                r.age(), r.heightInches(), r.weightLbs(), r.allergies(), r.dislikedFoods(), r.favoriteFoods(),
                 r.dietaryRestrictions(), r.totalPoints(), r.rank(), r.pointsToNextRank(), r.friendCount(),
                 r.pendingFriendRequests(), r.createdAt());
     }
@@ -249,7 +255,7 @@ public class AccountHandler {
 
     private static void throwIfAny(List<String> problems) {
         if (!problems.isEmpty()) {
-            throw new BadRequestException(String.join("; ", problems));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.join("; ", problems));
         }
     }
 }

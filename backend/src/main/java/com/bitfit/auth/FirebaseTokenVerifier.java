@@ -1,9 +1,10 @@
 package com.bitfit.auth;
 
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.bitfit.exception.UnauthorizedException;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
@@ -29,7 +30,7 @@ public class FirebaseTokenVerifier implements TokenVerifier {
             FirebaseToken decoded = firebaseAuth.verifyIdToken(token);
             return new AuthenticatedUser(decoded.getUid(), decoded.getEmail());
         } catch (FirebaseAuthException | IllegalArgumentException e) {
-            throw new UnauthorizedException("Invalid or expired login token");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired login token");
         }
     }
 }
