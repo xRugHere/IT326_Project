@@ -1,4 +1,5 @@
 package com.bitfit.model;
+import java.util.Objects;
 
 /** A head-to-head challenge one friend sends another, based on a workout and a deadline. */
 public class Challenge {
@@ -15,40 +16,81 @@ public class Challenge {
     public Challenge() {
     }
 
+    /**Create Challenge (SRS 3.1.16). */
     public Challenge(String challengeId, String senderId, String recipientId,
                      String workoutId, long deadline, int pointValue) {
-        // TODO: a user should not be able to challenge themselves
+        // Check for null first to avoid a NullPointerException
+        if (senderId == null || recipientId == null || challengeId == null) {
+            throw new IllegalArgumentException("IDs cannot be null.");
+        }
+        // Check if the IDs match (a user should not be able to challenge themselves)
+        if (senderId.equals(recipientId)) {
+            throw new IllegalArgumentException("Challenger and recipient cannot have the same ID.");
+        }
+
         this.challengeId = challengeId;
         this.senderId = senderId;
         this.recipientId = recipientId;
         this.workoutId = workoutId;
-        this.deadline = deadline;
+        this.deadline = deadline + java.time.Instant.now().toEpochMilli();
         this.pointValue = pointValue;
     }
 
     /** Recipient accepts (SRS 3.1.21). */
-    public void accept() {
-        // TODO: only a PENDING challenge can be accepted -> ACTIVE
+    public void accept(String userID) {
+        // only a PENDING challenge can be accepted -> ACTIVE
+        // only the recipient can accept
+        if (this.status != ChallengeStatus.PENDING || !Objects.equals(userID, this.recipientId)) 
+            return;
+        
+        this.status = ChallengeStatus.ACTIVE;
+        System.out.println("Challenge activated");
     }
 
     /** Recipient declines (SRS 3.1.22). */
-    public void decline() {
-        // TODO: only a PENDING challenge can be declined -> DECLINED
+    public Challenge decline(String userId) {
+        // only a PENDING challenge can be declined -> DECLINED
+        // only the recipient can decline
+        if (this.status != ChallengeStatus.PENDING || !Objects.equals(userId, this.recipientId))
+            return this;
+       
+        this.status = ChallengeStatus.DECLINED;
+        System.out.println("Challenge declined");
+        return null;
+        // return null to indicate that the challenge has been declined and should be removed from the system
     }
 
     /** Sender cancels before it is accepted (SRS 3.1.20). */
-    public void cancel() {
-        // TODO: only a PENDING challenge can be cancelled -> CANCELLED
+    public void cancel(String userId) {
+        // only an PENDING challenge can be cancelled -> CANCELLED
+        // only the sender can cancel
+        if (this.status != ChallengeStatus.PENDING || !Objects.equals(userId, this.senderId))
+            return;
+        this.status = ChallengeStatus.CANCELLED;
+        System.out.println("Challenge cancelled");
     }
 
     /** Ends an active challenge with a winner. */
-    public void complete(String winnerAccountId) {
-        // TODO
+    public void complete(String winnerId) {
+        // only an ACTIVE challenge can be completed -> COMPLETED
+        if (this.status != ChallengeStatus.ACTIVE)
+            return;
+        //null check and make sure the winnerId is either the recipient's or the sender's
+        if (winnerId == null || !(Objects.equals(winnerId, this.recipientId)) && !(Objects.equals(winnerId, this.senderId)))
+            return;
+        this.status = ChallengeStatus.COMPLETED;
+        this.winnerId = winnerId;
     }
 
     /** Marks the challenge expired if its deadline has passed. Returns true if it expired. */
-    public boolean checkExpired(long nowMillis) {
-        // TODO
+    public boolean checkExpired() {
+        // only an ACTIVE challenge can expire -> EXPIRED
+        if (this.status != ChallengeStatus.ACTIVE)
+            return false;
+        if (java.time.Instant.now().toEpochMilli() > this.deadline) {
+            this.status = ChallengeStatus.EXPIRED;
+            return true;
+        }
         return false;
     }
 
