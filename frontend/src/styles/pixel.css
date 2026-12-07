@@ -385,6 +385,11 @@ img {
   flex: 1;
 }
 
+.day-card-detail {
+  display: block;
+  color: #555555;
+}
+
 .exercise-card {
   margin: 0;
   border: var(--px-edge) solid var(--px-outline);
@@ -399,11 +404,26 @@ img {
 .exercise-header {
   align-self: stretch;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
 .exercise-header .px-input {
   flex: 1;
+  min-width: 160px;
+}
+
+.exercise-rest {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.exercise-header .exercise-rest .px-input {
+  flex: none;
+  width: 70px;
   min-width: 0;
 }
 
