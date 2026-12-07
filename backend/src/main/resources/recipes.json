@@ -1,0 +1,585 @@
+[
+  {
+    "recipeId": "r001",
+    "name": "Greek Yogurt Berry Bowl",
+    "mealType": "breakfast",
+    "servings": 1,
+    "minutes": 5,
+    "tags": [
+      "vegetarian",
+      "high-protein",
+      "quick"
+    ],
+    "ingredients": [
+      {
+        "foodId": "greek-yogurt",
+        "amount": 1,
+        "unit": "1 container"
+      },
+      {
+        "foodId": "blueberries",
+        "amount": 75,
+        "unit": "g"
+      },
+      {
+        "foodId": "strawberries",
+        "amount": 80,
+        "unit": "g"
+      },
+      {
+        "foodId": "granola",
+        "amount": 1,
+        "unit": "1/4 cup"
+      },
+      {
+        "foodId": "honey",
+        "amount": 1,
+        "unit": "1 tsp"
+      }
+    ],
+    "steps": [
+      "Add the yogurt to a bowl.",
+      "Top with berries and granola.",
+      "Drizzle with honey."
+    ]
+  },
+  {
+    "recipeId": "r002",
+    "name": "Spinach Egg Scramble",
+    "mealType": "breakfast",
+    "servings": 1,
+    "minutes": 10,
+    "tags": [
+      "vegetarian",
+      "gluten-free",
+      "keto",
+      "high-protein",
+      "quick"
+    ],
+    "ingredients": [
+      {
+        "foodId": "egg",
+        "amount": 3,
+        "unit": "1 large"
+      },
+      {
+        "foodId": "spinach",
+        "amount": 2,
+        "unit": "1 cup"
+      },
+      {
+        "foodId": "onion",
+        "amount": 40,
+        "unit": "g"
+      },
+      {
+        "foodId": "olive-oil",
+        "amount": 1,
+        "unit": "1 tsp"
+      }
+    ],
+    "steps": [
+      "Cook the onion in oil until soft.",
+      "Add spinach until wilted.",
+      "Add beaten eggs and scramble."
+    ]
+  },
+  {
+    "recipeId": "r003",
+    "name": "Peanut Butter Banana Oats",
+    "mealType": "breakfast",
+    "servings": 1,
+    "minutes": 10,
+    "tags": [
+      "vegetarian",
+      "vegan",
+      "dairy-free"
+    ],
+    "ingredients": [
+      {
+        "foodId": "oats",
+        "amount": 1,
+        "unit": "1/2 cup"
+      },
+      {
+        "foodId": "banana",
+        "amount": 1,
+        "unit": "1 medium"
+      },
+      {
+        "foodId": "peanut-butter",
+        "amount": 1,
+        "unit": "1 tbsp"
+      },
+      {
+        "foodId": "almonds",
+        "amount": 10,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      "Cook the oats in water.",
+      "Top with sliced banana, peanut butter and chopped almonds."
+    ]
+  },
+  {
+    "recipeId": "r004",
+    "name": "Grilled Chicken Rice Bowl",
+    "mealType": "lunch",
+    "servings": 1,
+    "minutes": 30,
+    "tags": [
+      "high-protein",
+      "dairy-free"
+    ],
+    "ingredients": [
+      {
+        "foodId": "chicken-breast",
+        "amount": 150,
+        "unit": "g"
+      },
+      {
+        "foodId": "brown-rice-cooked",
+        "amount": 1,
+        "unit": "1 cup"
+      },
+      {
+        "foodId": "broccoli",
+        "amount": 1,
+        "unit": "1 cup chopped"
+      },
+      {
+        "foodId": "soy-sauce",
+        "amount": 1,
+        "unit": "1 tbsp"
+      },
+      {
+        "foodId": "garlic",
+        "amount": 1,
+        "unit": "1 clove"
+      }
+    ],
+    "steps": [
+      "Grill the chicken and slice it.",
+      "Steam the broccoli.",
+      "Serve over rice with soy sauce and garlic."
+    ]
+  },
+  {
+    "recipeId": "r005",
+    "name": "Turkey Avocado Wrap",
+    "mealType": "lunch",
+    "servings": 1,
+    "minutes": 5,
+    "tags": [
+      "high-protein",
+      "dairy-free",
+      "quick"
+    ],
+    "ingredients": [
+      {
+        "foodId": "flour-tortilla",
+        "amount": 1,
+        "unit": "1 tortilla"
+      },
+      {
+        "foodId": "turkey-deli",
+        "amount": 4,
+        "unit": "1 slice"
+      },
+      {
+        "foodId": "avocado",
+        "amount": 1,
+        "unit": "1/2 avocado"
+      },
+      {
+        "foodId": "romaine",
+        "amount": 1,
+        "unit": "1 cup shredded"
+      },
+      {
+        "foodId": "tomato",
+        "amount": 50,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      "Lay out the tortilla.",
+      "Layer turkey, avocado, lettuce and tomato.",
+      "Roll it up tight."
+    ]
+  },
+  {
+    "recipeId": "r006",
+    "name": "Chickpea Quinoa Salad",
+    "mealType": "lunch",
+    "servings": 2,
+    "minutes": 25,
+    "tags": [
+      "vegetarian",
+      "vegan",
+      "gluten-free",
+      "dairy-free"
+    ],
+    "ingredients": [
+      {
+        "foodId": "quinoa-cooked",
+        "amount": 2,
+        "unit": "1 cup"
+      },
+      {
+        "foodId": "chickpeas",
+        "amount": 1,
+        "unit": "1 cup"
+      },
+      {
+        "foodId": "cucumber",
+        "amount": 1,
+        "unit": "1 cup sliced"
+      },
+      {
+        "foodId": "tomato",
+        "amount": 1,
+        "unit": "1 medium"
+      },
+      {
+        "foodId": "onion",
+        "amount": 30,
+        "unit": "g"
+      },
+      {
+        "foodId": "lemon-juice",
+        "amount": 2,
+        "unit": "1 tbsp"
+      },
+      {
+        "foodId": "olive-oil",
+        "amount": 1,
+        "unit": "1 tbsp"
+      }
+    ],
+    "steps": [
+      "Cool the quinoa.",
+      "Chop the vegetables.",
+      "Mix everything with lemon juice and oil."
+    ]
+  },
+  {
+    "recipeId": "r007",
+    "name": "Tuna Salad Lettuce Cups",
+    "mealType": "lunch",
+    "servings": 1,
+    "minutes": 10,
+    "tags": [
+      "gluten-free",
+      "high-protein",
+      "quick"
+    ],
+    "ingredients": [
+      {
+        "foodId": "tuna-canned",
+        "amount": 1,
+        "unit": "1 can"
+      },
+      {
+        "foodId": "greek-yogurt",
+        "amount": 50,
+        "unit": "g"
+      },
+      {
+        "foodId": "lemon-juice",
+        "amount": 1,
+        "unit": "1 tbsp"
+      },
+      {
+        "foodId": "romaine",
+        "amount": 2,
+        "unit": "1 cup shredded"
+      }
+    ],
+    "steps": [
+      "Mix the tuna with yogurt and lemon.",
+      "Spoon into lettuce leaves."
+    ]
+  },
+  {
+    "recipeId": "r008",
+    "name": "Baked Salmon with Sweet Potato",
+    "mealType": "dinner",
+    "servings": 1,
+    "minutes": 35,
+    "tags": [
+      "gluten-free",
+      "dairy-free",
+      "high-protein"
+    ],
+    "ingredients": [
+      {
+        "foodId": "salmon",
+        "amount": 1,
+        "unit": "1 fillet"
+      },
+      {
+        "foodId": "sweet-potato",
+        "amount": 1,
+        "unit": "1 medium"
+      },
+      {
+        "foodId": "asparagus",
+        "amount": 6,
+        "unit": "1 spear"
+      },
+      {
+        "foodId": "olive-oil",
+        "amount": 1,
+        "unit": "1 tsp"
+      },
+      {
+        "foodId": "lemon-juice",
+        "amount": 1,
+        "unit": "1 tbsp"
+      }
+    ],
+    "steps": [
+      "Cube the sweet potato and roast for 15 minutes.",
+      "Add the salmon and asparagus.",
+      "Roast 12 more minutes and finish with lemon."
+    ]
+  },
+  {
+    "recipeId": "r009",
+    "name": "Beef and Broccoli Stir Fry",
+    "mealType": "dinner",
+    "servings": 2,
+    "minutes": 25,
+    "tags": [
+      "high-protein",
+      "dairy-free"
+    ],
+    "ingredients": [
+      {
+        "foodId": "flank-steak",
+        "amount": 300,
+        "unit": "g"
+      },
+      {
+        "foodId": "broccoli",
+        "amount": 2,
+        "unit": "1 cup chopped"
+      },
+      {
+        "foodId": "soy-sauce",
+        "amount": 2,
+        "unit": "1 tbsp"
+      },
+      {
+        "foodId": "garlic",
+        "amount": 2,
+        "unit": "1 clove"
+      },
+      {
+        "foodId": "white-rice-cooked",
+        "amount": 2,
+        "unit": "1 cup"
+      },
+      {
+        "foodId": "olive-oil",
+        "amount": 1,
+        "unit": "1 tbsp"
+      }
+    ],
+    "steps": [
+      "Slice the steak thin.",
+      "Stir fry the steak, then the broccoli.",
+      "Add soy sauce and garlic, serve over rice."
+    ]
+  },
+  {
+    "recipeId": "r010",
+    "name": "Black Bean Tacos",
+    "mealType": "dinner",
+    "servings": 2,
+    "minutes": 15,
+    "tags": [
+      "vegetarian",
+      "vegan",
+      "gluten-free",
+      "dairy-free"
+    ],
+    "ingredients": [
+      {
+        "foodId": "black-beans",
+        "amount": 1,
+        "unit": "1 cup"
+      },
+      {
+        "foodId": "corn-tortilla",
+        "amount": 6,
+        "unit": "1 tortilla"
+      },
+      {
+        "foodId": "salsa",
+        "amount": 2,
+        "unit": "2 tbsp"
+      },
+      {
+        "foodId": "avocado",
+        "amount": 1,
+        "unit": "1/2 avocado"
+      }
+    ],
+    "steps": [
+      "Warm the beans with a little salsa.",
+      "Warm the tortillas.",
+      "Fill with beans, avocado and more salsa."
+    ]
+  },
+  {
+    "recipeId": "r011",
+    "name": "Garlic Shrimp Pasta",
+    "mealType": "dinner",
+    "servings": 2,
+    "minutes": 20,
+    "tags": [
+      "high-protein"
+    ],
+    "ingredients": [
+      {
+        "foodId": "pasta-dry",
+        "amount": 2,
+        "unit": "2 oz dry"
+      },
+      {
+        "foodId": "shrimp",
+        "amount": 250,
+        "unit": "g"
+      },
+      {
+        "foodId": "olive-oil",
+        "amount": 1,
+        "unit": "1 tbsp"
+      },
+      {
+        "foodId": "garlic",
+        "amount": 2,
+        "unit": "1 clove"
+      },
+      {
+        "foodId": "parmesan",
+        "amount": 2,
+        "unit": "1 tbsp"
+      },
+      {
+        "foodId": "tomato",
+        "amount": 1,
+        "unit": "1 medium"
+      }
+    ],
+    "steps": [
+      "Boil the pasta.",
+      "Cook the shrimp with garlic in oil.",
+      "Toss with tomato and parmesan."
+    ]
+  },
+  {
+    "recipeId": "r012",
+    "name": "Hummus Veggie Plate",
+    "mealType": "snack",
+    "servings": 1,
+    "minutes": 5,
+    "tags": [
+      "vegetarian",
+      "vegan",
+      "gluten-free",
+      "dairy-free",
+      "quick"
+    ],
+    "ingredients": [
+      {
+        "foodId": "hummus",
+        "amount": 2,
+        "unit": "2 tbsp"
+      },
+      {
+        "foodId": "carrot",
+        "amount": 1,
+        "unit": "1 medium"
+      },
+      {
+        "foodId": "cucumber",
+        "amount": 1,
+        "unit": "1 cup sliced"
+      },
+      {
+        "foodId": "bell-pepper",
+        "amount": 60,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      "Slice the vegetables.",
+      "Serve with hummus."
+    ]
+  },
+  {
+    "recipeId": "r013",
+    "name": "Cottage Cheese and Berries",
+    "mealType": "snack",
+    "servings": 1,
+    "minutes": 2,
+    "tags": [
+      "vegetarian",
+      "gluten-free",
+      "high-protein",
+      "quick"
+    ],
+    "ingredients": [
+      {
+        "foodId": "cottage-cheese",
+        "amount": 1,
+        "unit": "1/2 cup"
+      },
+      {
+        "foodId": "blueberries",
+        "amount": 75,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      "Top the cottage cheese with berries."
+    ]
+  },
+  {
+    "recipeId": "r014",
+    "name": "Protein Banana Shake",
+    "mealType": "snack",
+    "servings": 1,
+    "minutes": 5,
+    "tags": [
+      "vegetarian",
+      "gluten-free",
+      "high-protein",
+      "quick"
+    ],
+    "ingredients": [
+      {
+        "foodId": "whey-protein",
+        "amount": 1,
+        "unit": "1 scoop"
+      },
+      {
+        "foodId": "milk-2",
+        "amount": 1,
+        "unit": "1 cup"
+      },
+      {
+        "foodId": "banana",
+        "amount": 1,
+        "unit": "1 medium"
+      }
+    ],
+    "steps": [
+      "Blend everything with ice."
+    ]
+  }
+]

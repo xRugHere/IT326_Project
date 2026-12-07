@@ -1,16 +1,24 @@
 import { useState } from 'react'
 import PixelButton from '../pixel/PixelButton'
+import CreatePlanConfirm from './CreatePlanConfirm'
 import GoalPicker from './GoalPicker'
 import WeekView from './WeekView'
 import WorkoutEditor from './WorkoutEditor'
+import { createPlanForGoal } from '../../workouts/templates'
 import { GOAL_INFO, addDays, dayOf, daysBetween, shortDate, todayIso, weekStart } from '../../workouts/types'
-import type { Day } from '../../workouts/types'
+import type { Day, FitnessGoal } from '../../workouts/types'
 import { useWeeklyPlan } from '../../workouts/useWeeklyPlan'
 
-type View = { kind: 'week' } | { kind: 'planDay'; day: Day } | { kind: 'logToday' } | { kind: 'goal' }
+type View =
+  | { kind: 'week' }
+  | { kind: 'planDay'; day: Day }
+  | { kind: 'logToday' }
+  | { kind: 'goal' }
+  | { kind: 'createPlan'; goal: FitnessGoal }
 
 function WorkoutsTab() {
-  const { plan, logs, goal, lastGoal, setDayWorkout, clearDay, saveLog, latestLogs, setGoal } = useWeeklyPlan()
+  const { plan, logs, goal, lastGoal, setDayWorkout, replacePlan, clearDay, saveLog, latestLogs, setGoal } =
+    useWeeklyPlan()
   const [view, setView] = useState<View>({ kind: 'week' })
   const [message, setMessage] = useState('')
 
@@ -24,13 +32,31 @@ function WorkoutsTab() {
     setMessage(text)
     setView({ kind: 'week' })
   }
+  const plannedDays = Object.keys(plan.days).length
+
+  function applyTemplate(picked: FitnessGoal) {
+    replacePlan(createPlanForGoal(picked))
+    backToWeek(`Created a ${GOAL_INFO[picked].label} plan. Edit any day to fill in your weights.`)
+  }
+
+  // SRS 3.1.11, builds the week from this week's goal and only asks first if it would erase planned days
+  function handleCreatePlan() {
+    if (!goal) {
+      setMessage("Set this week's goal first, the plan is built from it.")
+    } else if (plannedDays === 0) {
+      applyTemplate(goal)
+    } else {
+      setMessage('')
+      setView({ kind: 'createPlan', goal })
+    }
+  }
 
   if (view.kind === 'planDay') {
     const planned = plan.days[view.day]
     return (
       <WorkoutEditor
         key={view.day}
-        title={`PLAN ${view.day}`}
+        title={planned ? `EDIT ${view.day}` : `ADD WORKOUT · ${view.day}`}
         initial={planned}
         saveLabel="SAVE TO PLAN"
         onSave={(workout) => {
@@ -82,6 +108,18 @@ function WorkoutsTab() {
     )
   }
 
+  if (view.kind === 'createPlan') {
+    return (
+      <CreatePlanConfirm
+        goal={view.goal}
+        newPlan={createPlanForGoal(view.goal)}
+        plannedDays={plannedDays}
+        onConfirm={() => applyTemplate(view.goal)}
+        onCancel={() => backToWeek()}
+      />
+    )
+  }
+
   const history = latestLogs(5)
 
   return (
@@ -94,14 +132,17 @@ function WorkoutsTab() {
             {weekLabel} · {daysLeft === 0 ? 'LAST DAY' : `${daysLeft} ${daysLeft === 1 ? 'DAY' : 'DAYS'} LEFT`}
           </small>
         </div>
-        <PixelButton
-          label={goal ? 'CHANGE GOAL' : 'SET GOAL'}
-          variant={goal ? 'idle' : 'accent'}
-          onClick={() => {
-            setMessage('')
-            setView({ kind: 'goal' })
-          }}
-        />
+        <div className="workout-actions">
+          <PixelButton
+            label={goal ? 'CHANGE GOAL' : 'SET GOAL'}
+            variant={goal ? 'idle' : 'accent'}
+            onClick={() => {
+              setMessage('')
+              setView({ kind: 'goal' })
+            }}
+          />
+          <PixelButton label="CREATE PLAN" variant={goal ? 'accent' : 'idle'} onClick={handleCreatePlan} />
+        </div>
       </section>
 
       <div className="workouts-toolbar">

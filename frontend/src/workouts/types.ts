@@ -11,6 +11,8 @@ export type ExerciseSet = {
 export type Exercise = {
   name: string
   sets: ExerciseSet[]
+  // rest between sets, optional so workouts saved before this was added still load
+  restSeconds?: number
 }
 
 export type Workout = {

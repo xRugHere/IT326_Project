@@ -9,6 +9,7 @@ export type UiAssetName =
   | 'logoutButton'
   | 'navHome'
   | 'navWorkouts'
+  | 'navMeals'
   | 'navChallenges'
   | 'navFriends'
   | 'navProfile'
